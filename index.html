@@ -119,7 +119,7 @@
         </div>
     </nav>
 
-    <!-- ADMIN LOGIN MODAL (Single Admin Password: achita1515) -->
+    <!-- ADMIN LOGIN MODAL -->
     <div id="admin-login-modal" class="fixed inset-0 z-50 hidden bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-slate-100">
             <div class="bg-slate-900 text-white px-6 py-5 flex justify-between items-center">
@@ -1077,7 +1077,7 @@
             { id: 'AG-03', name: 'คุณแพรว', role: 'Condo Specialist', phone: '085-777-8899', line: '@praew_atta', createdAt: 1734200001000 }
         ];
 
-        // --- LOCAL CACHE HELPERS (GUARANTEES PERSISTENCE EVEN IF CLOUD IS BLOCKED BY DOMAIN/SIZE) ---
+        // --- LOCAL CACHE HELPERS ---
         const LOCAL_PROPS_KEY = 'atta_asset_properties_v1';
         const LOCAL_AGENTS_KEY = 'atta_asset_agents_v1';
         const LOCAL_LEADS_KEY = 'atta_asset_leads_v1';
@@ -1121,6 +1121,17 @@
         let currentLightboxIndex = 0;
         let editImagesArray = [];
         let isSeeded = false;
+
+        // SHA-256 Hash of Admin Password (ไม่เก็บรหัสผ่านจริงในโค้ด)
+        const ADMIN_PASSWORD_HASH = 'c34e6f57c6a92167fc0fd902617954a66a88f2d4df25b7e026e0c3ef8a8b1420';
+
+        async function sha256Hex(text) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(text);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
 
         // --- 4. CLOUD PERSISTENCE HELPERS ---
         async function initCloudDatabase() {
@@ -1324,7 +1335,7 @@
             });
         }
 
-        // --- 5. VIEW TOGGLE & SINGLE ADMIN LOGIN ---
+        // --- 5. VIEW TOGGLE & HASHED SINGLE ADMIN LOGIN ---
         window.handleBackofficeToggle = function() {
             if (currentView === 'public') {
                 if (isAdminAuthenticated) {
@@ -1352,12 +1363,13 @@
             document.getElementById('admin-login-modal').classList.add('hidden');
         };
 
-        window.handleAdminLoginSubmit = function(e) {
+        window.handleAdminLoginSubmit = async function(e) {
             e.preventDefault();
             const password = document.getElementById('admin-password-input').value;
             const err = document.getElementById('admin-login-error');
+            const inputHash = await sha256Hex(password);
 
-            if (password === 'achita1515') {
+            if (inputHash === ADMIN_PASSWORD_HASH) {
                 isAdminAuthenticated = true;
                 err.classList.add('hidden');
                 closeAdminLoginModal();
@@ -2166,7 +2178,6 @@
             const prop = properties.find(p => p.id === id);
             if (!prop) return;
 
-            // เก็บค่าลิงก์รูปที่อาจพิมพ์ค้างไว้ในช่องก่อนกดบันทึกโดยอัตโนมัติ
             const pendingUrlInput = document.getElementById('edit-add-img-url');
             if (pendingUrlInput && pendingUrlInput.value.trim()) {
                 editImagesArray.push(pendingUrlInput.value.trim());
