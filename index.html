@@ -403,6 +403,9 @@
                 <button onclick="switchAdminTab('add')" id="tab-add" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">
                     <i data-lucide="plus-square" class="w-4 h-4"></i> ลงประกาศใหม่ + ปักหมุด
                 </button>
+                <button onclick="switchAdminTab('agents')" id="tab-agents" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">
+                    <i data-lucide="user-check" class="w-4 h-4"></i> จัดการข้อมูลเอเจนต์
+                </button>
                 <button onclick="switchAdminTab('leads')" id="tab-leads" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">
                     <i data-lucide="phone-incoming" class="w-4 h-4"></i> รายการลีด & นัดดูทรัพย์
                 </button>
@@ -491,10 +494,8 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-600 mb-1">เอเจนต์ผู้รับผิดชอบ</label>
-                                <select id="new-agent" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                                <select id="new-agent" class="agent-select-dropdown w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
                                     <option value="คุณเจนนี่ (Senior Agent)">คุณเจนนี่ (Senior Agent)</option>
-                                    <option value="คุณนนท์ (Property Consultant)">คุณนนท์ (Property Consultant)</option>
-                                    <option value="คุณแพรว (Condo Specialist)">คุณแพรว (Condo Specialist)</option>
                                 </select>
                             </div>
                         </div>
@@ -558,6 +559,63 @@
                         </thead>
                         <tbody id="admin-leads-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
                     </table>
+                </div>
+            </div>
+
+            <!-- TAB 5: MANAGE AGENTS -->
+            <div id="admin-panel-agents" class="hidden space-y-6">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                    <h3 class="font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="user-plus" class="w-4 h-4 text-brand-600"></i> เพิ่ม / แก้ไขข้อมูลเอเจนต์ (Agent)
+                    </h3>
+                    <form id="agent-form" onsubmit="handleAgentFormSubmit(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                        <input type="hidden" id="agent-edit-id">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-ชื่อเล่น เอเจนต์ *</label>
+                            <input type="text" id="agent-name" required placeholder="เช่น คุณเจนนี่" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ตำแหน่ง / ความเชี่ยวชาญ *</label>
+                            <input type="text" id="agent-role" required placeholder="เช่น Senior Agent" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์โทรศัพท์ *</label>
+                            <input type="text" id="agent-phone" required placeholder="081-234-5678" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">LINE ID</label>
+                            <input type="text" id="agent-line" placeholder="@atta_agent" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="submit" id="agent-submit-btn" class="flex-1 bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm shadow transition">
+                                บันทึกเอเจนต์
+                            </button>
+                            <button type="button" id="agent-cancel-btn" onclick="resetAgentForm()" class="hidden px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-semibold">
+                                ยกเลิก
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="font-bold text-slate-900">รายชื่อเอเจนต์ทั้งหมดในทีม (<span id="agent-total-count">0</span> คน)</h3>
+                        <span class="text-xs text-slate-500">รายชื่อเอเจนต์จะแสดงให้เลือกอัตโนมัติในหน้าลงประกาศและแก้ไขทรัพย์</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                                    <th class="py-3.5 px-4">ชื่อเอเจนต์</th>
+                                    <th class="py-3.5 px-4">ตำแหน่ง / ความเชี่ยวชาญ</th>
+                                    <th class="py-3.5 px-4">เบอร์โทร / LINE ID</th>
+                                    <th class="py-3.5 px-4">จำนวนทรัพย์ที่ดูแล</th>
+                                    <th class="py-3.5 px-4 text-right">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-agents-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
@@ -642,7 +700,7 @@
 
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">เอเจนต์ผู้รับผิดชอบ</label>
-                        <input type="text" id="edit-agent" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                        <select id="edit-agent" class="agent-select-dropdown w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm"></select>
                     </div>
                 </div>
 
@@ -1013,8 +1071,15 @@
             { id: 'LD-02', name: 'คุณพิมพ์ชนก อรุณรุ่ง', phone: '086-789-3344 (Line: pim_arun)', propertyTitle: 'คอนโดมิเนียมหรูใจกลางสุขุมวิท 24', date: '2026-12-20', note: 'สนใจเช่าสัญญาระยะยาว 1 ปี', status: 'รอติดต่อกลับ', createdAt: 1734200001000 }
         ];
 
+        const defaultSeedAgents = [
+            { id: 'AG-01', name: 'คุณเจนนี่', role: 'Senior Agent', phone: '089-111-2233', line: '@jennie_atta', createdAt: 1734200003000 },
+            { id: 'AG-02', name: 'คุณนนท์', role: 'Property Consultant', phone: '082-444-5566', line: '@non_atta', createdAt: 1734200002000 },
+            { id: 'AG-03', name: 'คุณแพรว', role: 'Condo Specialist', phone: '085-777-8899', line: '@praew_atta', createdAt: 1734200001000 }
+        ];
+
         let properties = [...defaultSeedProperties];
         let leads = [...defaultSeedLeads];
+        let agents = [...defaultSeedAgents];
 
         // --- 3. GLOBAL STATE ---
         let filterListingType = 'all';
@@ -1083,6 +1148,24 @@
                     console.warn('Firestore leads listener fallback:', err.message);
                 });
 
+                const agentsCol = collection(db, 'artifacts', appId, 'public', 'data', 'agents');
+                onSnapshot(agentsCol, async (snapshot) => {
+                    if (snapshot.empty) {
+                        for (const ag of defaultSeedAgents) {
+                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'agents', ag.id), ag);
+                        }
+                        return;
+                    }
+                    const loadedAgents = [];
+                    snapshot.forEach(docSnap => loadedAgents.push(docSnap.data()));
+                    loadedAgents.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    agents = loadedAgents;
+                    populateAgentDropdowns();
+                    if (currentView === 'backoffice') renderAdminDashboard();
+                }, (err) => {
+                    console.warn('Firestore agents listener fallback:', err.message);
+                });
+
                 const favDocRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'preferences', 'favorites');
                 onSnapshot(favDocRef, (docSnap) => {
                     if (docSnap.exists() && Array.isArray(docSnap.data().savedIds)) {
@@ -1142,6 +1225,49 @@
             } catch (err) {
                 console.warn('Could not save favorites to cloud:', err.message);
             }
+        }
+
+        async function saveAgentToCloud(agentObj) {
+            if (!db || !currentUser) return;
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'agents', agentObj.id), agentObj);
+            } catch (err) {
+                console.warn('Could not save agent to cloud:', err.message);
+            }
+        }
+
+        async function deleteAgentFromCloud(id) {
+            if (!db || !currentUser) return;
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'agents', id));
+            } catch (err) {
+                console.warn('Could not delete agent from cloud:', err.message);
+            }
+        }
+
+        function formatAgentDisplay(ag) {
+            return `${ag.name} (${ag.role})`;
+        }
+
+        function populateAgentDropdowns(selectedValue = '') {
+            const dropdowns = document.querySelectorAll('.agent-select-dropdown');
+            dropdowns.forEach(select => {
+                const currentVal = selectedValue || select.value;
+                const optionsHtml = agents.map(ag => {
+                    const label = formatAgentDisplay(ag);
+                    return `<option value="${label}">${label} • โทร ${ag.phone}</option>`;
+                }).join('');
+                select.innerHTML = optionsHtml || `<option value="ทีมงาน Atta Asset">ทีมงาน Atta Asset</option>`;
+                if (currentVal && Array.from(select.options).some(o => o.value === currentVal)) {
+                    select.value = currentVal;
+                } else if (currentVal) {
+                    const extraOpt = document.createElement('option');
+                    extraOpt.value = currentVal;
+                    extraOpt.textContent = currentVal;
+                    select.appendChild(extraOpt);
+                    select.value = currentVal;
+                }
+            });
         }
 
         // --- 5. VIEW TOGGLE & SINGLE ADMIN LOGIN ---
@@ -1426,7 +1552,10 @@
             document.getElementById('modal-baths').textContent = p.baths > 0 ? `${p.baths} ห้องน้ำ` : '-';
             document.getElementById('modal-area').textContent = p.area;
             document.getElementById('modal-desc').textContent = p.description;
-            document.getElementById('modal-agent-name').textContent = p.agentName;
+            const matchedAgent = agents.find(ag => p.agentName && p.agentName.includes(ag.name));
+            document.getElementById('modal-agent-name').textContent = matchedAgent
+                ? `${matchedAgent.name} (${matchedAgent.role}) • โทร ${matchedAgent.phone}${matchedAgent.line ? ' • LINE: ' + matchedAgent.line : ''}`
+                : p.agentName;
             document.getElementById('modal-gmaps-link').href = `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
 
             const videoSec = document.getElementById('modal-video-section');
@@ -1602,7 +1731,7 @@
                 lng: 100.5518 + (Math.random() - 0.5) * 0.08,
                 status: type === 'ขาย' ? 'พร้อมขาย' : 'พร้อมเช่า',
                 ownerName: document.getElementById('owner-name').value + ' (' + document.getElementById('owner-phone').value + ')',
-                agentName: 'คุณเจนนี่ (Senior Agent)',
+                agentName: agents.length > 0 ? formatAgentDisplay(agents[0]) : 'ทีมงาน Atta Asset',
                 contractExpiry: '2027-06-30',
                 createdAt: Date.now(),
                 images: ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80'],
@@ -1619,7 +1748,7 @@
 
         // --- 10. BACK-OFFICE DASHBOARD ---
         window.switchAdminTab = function(tab) {
-            ['properties', 'add', 'leads', 'contracts'].forEach(t => {
+            ['properties', 'add', 'agents', 'leads', 'contracts'].forEach(t => {
                 document.getElementById('admin-panel-' + t).classList.add('hidden');
                 const btn = document.getElementById('tab-' + t);
                 btn.classList.remove('bg-slate-900', 'text-white');
@@ -1632,11 +1761,13 @@
             activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
 
             if (tab === 'add') {
+                populateAgentDropdowns();
                 setTimeout(initAdminPickerMap, 150);
             }
         };
 
         function renderAdminDashboard() {
+            populateAgentDropdowns();
             document.getElementById('stat-total').textContent = properties.length;
             document.getElementById('stat-available').textContent = properties.filter(p => p.status.includes('พร้อม')).length;
             document.getElementById('stat-leads').textContent = leads.length;
@@ -1722,17 +1853,124 @@
                     </div>
                 `).join('');
 
+            renderAgentsTable();
             refreshIcons();
         }
 
-        window.updatePropertyStatus = async function(id, newStatus) {
-            const prop = properties.find(p => p.id === id);
-            if (prop) {
-                prop.status = newStatus;
-                renderAdminDashboard();
-                await updatePropertyInCloud(id, { status: newStatus });
-                showToast(`บันทึกสถานะ ${id} เป็น "${newStatus}" ถาวรเรียบร้อย`);
+        function renderAgentsTable() {
+            const countEl = document.getElementById('agent-total-count');
+            const tbody = document.getElementById('admin-agents-tbody');
+            if (!tbody) return;
+            if (countEl) countEl.textContent = agents.length;
+
+            if (agents.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-sm">ยังไม่มีข้อมูลเอเจนต์ กรุณาเพิ่มรายชื่อด้านบน</td></tr>`;
+                return;
             }
+
+            tbody.innerHTML = agents.map(ag => {
+                const assignedCount = properties.filter(p => p.agentName && p.agentName.includes(ag.name)).length;
+                return `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-3.5 px-4">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0">
+                                ${ag.name.replace('คุณ', '').slice(0, 2)}
+                            </div>
+                            <div>
+                                <div class="font-bold text-slate-900">${ag.name}</div>
+                                <div class="text-[11px] text-slate-400 font-mono">${ag.id}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">${ag.role}</span>
+                    </td>
+                    <td class="py-3.5 px-4 text-xs">
+                        <div class="font-semibold text-slate-800">โทร: ${ag.phone}</div>
+                        <div class="text-emerald-600">LINE: ${ag.line || '-'}</div>
+                    </td>
+                    <td class="py-3.5 px-4 text-xs font-semibold text-brand-600">
+                        ${assignedCount} รายการ
+                    </td>
+                    <td class="py-3.5 px-4 text-right">
+                        <div class="flex items-center justify-end gap-1">
+                            <button onclick="editAgent('${ag.id}')" class="p-2 text-brand-600 hover:bg-brand-50 rounded-lg transition" title="แก้ไขข้อมูลเอเจนต์">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteAgent('${ag.id}')" class="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition" title="ลบเอเจนต์">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        window.handleAgentFormSubmit = async function(e) {
+            e.preventDefault();
+            if (!isAdminAuthenticated) return;
+
+            const editId = document.getElementById('agent-edit-id').value;
+            const name = document.getElementById('agent-name').value.trim();
+            const role = document.getElementById('agent-role').value.trim();
+            const phone = document.getElementById('agent-phone').value.trim();
+            const line = document.getElementById('agent-line').value.trim();
+
+            if (editId) {
+                const ag = agents.find(item => item.id === editId);
+                if (ag) {
+                    ag.name = name;
+                    ag.role = role;
+                    ag.phone = phone;
+                    ag.line = line;
+                    await saveAgentToCloud(ag);
+                    showToast(`อัปเดตข้อมูลเอเจนต์ "${name}" เรียบร้อย`);
+                }
+            } else {
+                const newAg = {
+                    id: 'AG-' + Date.now().toString().slice(-4),
+                    name,
+                    role,
+                    phone,
+                    line,
+                    createdAt: Date.now()
+                };
+                agents.unshift(newAg);
+                await saveAgentToCloud(newAg);
+                showToast(`เพิ่มเอเจนต์ "${name}" เข้าทีมเรียบร้อย`);
+            }
+
+            resetAgentForm();
+            renderAdminDashboard();
+        };
+
+        window.editAgent = function(id) {
+            const ag = agents.find(item => item.id === id);
+            if (!ag) return;
+            document.getElementById('agent-edit-id').value = ag.id;
+            document.getElementById('agent-name').value = ag.name;
+            document.getElementById('agent-role').value = ag.role;
+            document.getElementById('agent-phone').value = ag.phone;
+            document.getElementById('agent-line').value = ag.line || '';
+            document.getElementById('agent-submit-btn').textContent = 'อัปเดตข้อมูล';
+            document.getElementById('agent-cancel-btn').classList.remove('hidden');
+            document.getElementById('agent-name').focus();
+        };
+
+        window.resetAgentForm = function() {
+            document.getElementById('agent-form').reset();
+            document.getElementById('agent-edit-id').value = '';
+            document.getElementById('agent-submit-btn').textContent = 'บันทึกเอเจนต์';
+            document.getElementById('agent-cancel-btn').classList.add('hidden');
+        };
+
+        window.deleteAgent = async function(id) {
+            const ag = agents.find(item => item.id === id);
+            agents = agents.filter(item => item.id !== id);
+            renderAdminDashboard();
+            await deleteAgentFromCloud(id);
+            showToast(`ลบเอเจนต์ ${ag ? ag.name : id} เรียบร้อยแล้ว`);
         };
 
         window.deleteProperty = async function(id) {
@@ -1768,6 +2006,7 @@
             document.getElementById('edit-baths').value = prop.baths;
             document.getElementById('edit-area').value = prop.area;
             document.getElementById('edit-owner').value = prop.ownerName;
+            populateAgentDropdowns(prop.agentName);
             document.getElementById('edit-agent').value = prop.agentName;
             document.getElementById('edit-video').value = prop.videoUrl || '';
             document.getElementById('edit-desc').value = prop.description;
@@ -1991,6 +2230,7 @@
         };
 
         // --- INITIALIZE IMMEDIATELY ---
+        populateAgentDropdowns();
         updateFavBadge();
         applyFilters();
         refreshIcons();
