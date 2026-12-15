@@ -917,7 +917,7 @@
         </div>
     </footer>
 
-    <!-- APPLICATION LOGIC (JAVASCRIPT + REAL-TIME CLOUD DATABASE) -->
+    <!-- APPLICATION LOGIC (JAVASCRIPT + REAL-TIME CLOUD DATABASE + LOCAL FALLBACK) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -1077,13 +1077,41 @@
             { id: 'AG-03', name: 'คุณแพรว', role: 'Condo Specialist', phone: '085-777-8899', line: '@praew_atta', createdAt: 1734200001000 }
         ];
 
-        let properties = [...defaultSeedProperties];
-        let leads = [...defaultSeedLeads];
-        let agents = [...defaultSeedAgents];
+        // --- LOCAL CACHE HELPERS (GUARANTEES PERSISTENCE EVEN IF CLOUD IS BLOCKED BY DOMAIN/SIZE) ---
+        const LOCAL_PROPS_KEY = 'atta_asset_properties_v1';
+        const LOCAL_AGENTS_KEY = 'atta_asset_agents_v1';
+        const LOCAL_LEADS_KEY = 'atta_asset_leads_v1';
+        const LOCAL_FAVS_KEY = 'atta_asset_favs_v1';
+
+        function loadLocalArray(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                }
+            } catch (e) {}
+            return [...fallback];
+        }
+
+        function saveLocalData() {
+            try {
+                localStorage.setItem(LOCAL_PROPS_KEY, JSON.stringify(properties));
+                localStorage.setItem(LOCAL_AGENTS_KEY, JSON.stringify(agents));
+                localStorage.setItem(LOCAL_LEADS_KEY, JSON.stringify(leads));
+                localStorage.setItem(LOCAL_FAVS_KEY, JSON.stringify(savedIds));
+            } catch (e) {
+                console.warn('Local cache warning:', e.message);
+            }
+        }
+
+        let properties = loadLocalArray(LOCAL_PROPS_KEY, defaultSeedProperties);
+        let leads = loadLocalArray(LOCAL_LEADS_KEY, defaultSeedLeads);
+        let agents = loadLocalArray(LOCAL_AGENTS_KEY, defaultSeedAgents);
 
         // --- 3. GLOBAL STATE ---
         let filterListingType = 'all';
-        let savedIds = [];
+        let savedIds = loadLocalArray(LOCAL_FAVS_KEY, []);
         let currentView = 'public';
         let isAdminAuthenticated = false;
         let mainMap = null;
@@ -1116,15 +1144,22 @@
                 onSnapshot(propsCol, async (snapshot) => {
                     if (snapshot.empty && !isSeeded) {
                         isSeeded = true;
-                        for (const item of defaultSeedProperties) {
+                        for (const item of properties) {
                             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'properties', item.id), item);
                         }
                         return;
                     }
                     const loaded = [];
-                    snapshot.forEach(docSnap => loaded.push(docSnap.data()));
+                    snapshot.forEach(docSnap => {
+                        const data = docSnap.data();
+                        if (!Array.isArray(data.images) || data.images.length === 0) {
+                            data.images = ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80'];
+                        }
+                        loaded.push(data);
+                    });
                     loaded.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
                     properties = loaded;
+                    saveLocalData();
                     applyFilters();
                     if (currentView === 'backoffice') renderAdminDashboard();
                 }, (err) => {
@@ -1134,7 +1169,7 @@
                 const leadsCol = collection(db, 'artifacts', appId, 'public', 'data', 'leads');
                 onSnapshot(leadsCol, async (snapshot) => {
                     if (snapshot.empty && !isSeeded) {
-                        for (const lead of defaultSeedLeads) {
+                        for (const lead of leads) {
                             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'leads', lead.id), lead);
                         }
                         return;
@@ -1143,6 +1178,7 @@
                     snapshot.forEach(docSnap => loadedLeads.push(docSnap.data()));
                     loadedLeads.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
                     leads = loadedLeads;
+                    saveLocalData();
                     if (currentView === 'backoffice') renderAdminDashboard();
                 }, (err) => {
                     console.warn('Firestore leads listener fallback:', err.message);
@@ -1151,7 +1187,7 @@
                 const agentsCol = collection(db, 'artifacts', appId, 'public', 'data', 'agents');
                 onSnapshot(agentsCol, async (snapshot) => {
                     if (snapshot.empty) {
-                        for (const ag of defaultSeedAgents) {
+                        for (const ag of agents) {
                             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'agents', ag.id), ag);
                         }
                         return;
@@ -1160,6 +1196,7 @@
                     snapshot.forEach(docSnap => loadedAgents.push(docSnap.data()));
                     loadedAgents.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
                     agents = loadedAgents;
+                    saveLocalData();
                     populateAgentDropdowns();
                     if (currentView === 'backoffice') renderAdminDashboard();
                 }, (err) => {
@@ -1170,6 +1207,7 @@
                 onSnapshot(favDocRef, (docSnap) => {
                     if (docSnap.exists() && Array.isArray(docSnap.data().savedIds)) {
                         savedIds = docSnap.data().savedIds;
+                        saveLocalData();
                         updateFavBadge();
                         applyFilters();
                     }
@@ -1183,15 +1221,26 @@
         }
 
         async function savePropertyToCloud(propObj) {
-            if (!db || !currentUser) return;
+            saveLocalData();
+            if (!db || !currentUser) return true;
             try {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'properties', propObj.id), propObj);
+                const payload = JSON.parse(JSON.stringify(propObj));
+                const payloadBytes = new Blob([JSON.stringify(payload)]).size;
+                if (payloadBytes > 950000) {
+                    showToast('ขนาดรูปภาพรวมใหญ่เกินไป กรุณาลดจำนวนรูปหรือใช้ลิงก์รูปภาพแทน', 'error');
+                    return false;
+                }
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'properties', payload.id), payload);
+                return true;
             } catch (err) {
                 console.warn('Could not sync property to cloud:', err.message);
+                showToast('บันทึกในเครื่องแล้ว แต่ซิงก์ขึ้น Cloud ไม่สำเร็จ: ' + err.message, 'error');
+                return false;
             }
         }
 
         async function updatePropertyInCloud(id, partialData) {
+            saveLocalData();
             if (!db || !currentUser) return;
             try {
                 await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'properties', id), partialData);
@@ -1201,6 +1250,7 @@
         }
 
         async function deletePropertyFromCloud(id) {
+            saveLocalData();
             if (!db || !currentUser) return;
             try {
                 await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'properties', id));
@@ -1210,6 +1260,7 @@
         }
 
         async function saveLeadToCloud(leadObj) {
+            saveLocalData();
             if (!db || !currentUser) return;
             try {
                 await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'leads', leadObj.id), leadObj);
@@ -1219,6 +1270,7 @@
         }
 
         async function saveFavoritesToCloud(ids) {
+            saveLocalData();
             if (!db || !currentUser) return;
             try {
                 await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'preferences', 'favorites'), { savedIds: ids });
@@ -1228,6 +1280,7 @@
         }
 
         async function saveAgentToCloud(agentObj) {
+            saveLocalData();
             if (!db || !currentUser) return;
             try {
                 await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'agents', agentObj.id), agentObj);
@@ -1237,6 +1290,7 @@
         }
 
         async function deleteAgentFromCloud(id) {
+            saveLocalData();
             if (!db || !currentUser) return;
             try {
                 await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'agents', id));
@@ -1424,10 +1478,11 @@
                 const isSaved = savedIds.includes(p.id);
                 const statusBadgeColor = p.status.includes('พร้อม') ? 'bg-emerald-500 text-white' : (p.status === 'ติดจอง' ? 'bg-amber-500 text-white' : 'bg-slate-600 text-white');
                 const hasVideo = p.videoUrl && p.videoUrl.trim() !== '';
+                const coverImg = (Array.isArray(p.images) && p.images.length > 0) ? p.images[0] : 'https://placehold.co/800x500/1e293b/ffffff?text=Atta+Asset';
                 return `
                 <div class="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl border border-slate-200/80 transition duration-300 flex flex-col group">
                     <div class="relative h-56 overflow-hidden cursor-pointer" onclick="openPropertyModal('${p.id}')">
-                        <img src="${p.images[0]}" alt="${p.title}" onerror="this.src='https://placehold.co/800x500/1e293b/ffffff?text=Atta+Asset'" 
+                        <img src="${coverImg}" alt="${p.title}" onerror="this.src='https://placehold.co/800x500/1e293b/ffffff?text=Atta+Asset'" 
                              class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
                         <div class="absolute top-3 left-3 flex gap-1.5">
                             <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-brand-600 text-white shadow">${p.listingType}</span>
@@ -1442,7 +1497,7 @@
                             <i data-lucide="heart" class="w-4 h-4 ${isSaved ? 'text-rose-500 fill-rose-500' : 'text-slate-600'}"></i>
                         </button>
                         <div class="absolute bottom-3 right-3 bg-slate-900/75 text-white text-[11px] px-2.5 py-1 rounded-lg backdrop-blur-sm">
-                            ${p.category} • ${p.images.length} รูป
+                            ${p.category} • ${p.images ? p.images.length : 1} รูป
                         </div>
                     </div>
 
@@ -1766,6 +1821,15 @@
             }
         };
 
+        window.updatePropertyStatus = async function(id, newStatus) {
+            const prop = properties.find(p => p.id === id);
+            if (!prop) return;
+            prop.status = newStatus;
+            renderAdminDashboard();
+            await updatePropertyInCloud(id, { status: newStatus });
+            showToast(`อัปเดตสถานะประกาศ ${id} เป็น "${newStatus}" แล้ว`);
+        };
+
         function renderAdminDashboard() {
             populateAgentDropdowns();
             document.getElementById('stat-total').textContent = properties.length;
@@ -1783,11 +1847,12 @@
             const tbody = document.getElementById('admin-properties-tbody');
             tbody.innerHTML = properties.map(p => {
                 const hasVideo = p.videoUrl && p.videoUrl.trim() !== '';
+                const coverImg = (Array.isArray(p.images) && p.images.length > 0) ? p.images[0] : 'https://placehold.co/200x200/1e293b/ffffff?text=Atta';
                 return `
                 <tr class="hover:bg-slate-50 transition">
                     <td class="py-3.5 px-4">
                         <div class="flex items-center gap-3">
-                            <img src="${p.images[0]}" class="w-12 h-12 rounded-lg object-cover shrink-0">
+                            <img src="${coverImg}" class="w-12 h-12 rounded-lg object-cover shrink-0">
                             <div>
                                 <div class="font-semibold text-slate-900 line-clamp-1">${p.title}</div>
                                 <div class="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
@@ -2010,8 +2075,9 @@
             document.getElementById('edit-agent').value = prop.agentName;
             document.getElementById('edit-video').value = prop.videoUrl || '';
             document.getElementById('edit-desc').value = prop.description;
+            document.getElementById('edit-add-img-url').value = '';
 
-            editImagesArray = [...prop.images];
+            editImagesArray = Array.isArray(prop.images) ? [...prop.images] : [];
             renderEditImagesList();
 
             document.getElementById('edit-property-modal').classList.remove('hidden');
@@ -2062,31 +2128,36 @@
             const img = new Image();
             img.onload = () => {
                 const canvas = document.createElement('canvas');
-                const maxWidth = 900;
+                const maxWidth = 720;
                 const scale = Math.min(1, maxWidth / img.width);
                 canvas.width = img.width * scale;
                 canvas.height = img.height * scale;
                 const ctx = canvas.getContext('2d');
                 ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                callback(canvas.toDataURL('image/jpeg', 0.75));
+                callback(canvas.toDataURL('image/jpeg', 0.65));
             };
             img.src = dataUrl;
         }
 
         window.handleEditFileUpload = function(event) {
             const files = Array.from(event.target.files);
+            if (files.length === 0) return;
+            let loadedCount = 0;
             files.forEach(file => {
                 const reader = new FileReader();
                 reader.onload = e => {
                     compressImageDataUrl(e.target.result, (compressed) => {
                         editImagesArray.push(compressed);
+                        loadedCount++;
                         renderEditImagesList();
+                        if (loadedCount === files.length) {
+                            showToast(`เพิ่มรูปภาพจากเครื่อง ${files.length} รูปเรียบร้อย (อย่าลืมกดปุ่มบันทึกการแก้ไข)`);
+                        }
                     });
                 };
                 reader.readAsDataURL(file);
             });
             event.target.value = '';
-            showToast(`อัปโหลดรูปภาพเพิ่ม ${files.length} รูปสำเร็จ`);
         };
 
         window.handleEditPropertySubmit = async function(e) {
@@ -2094,6 +2165,13 @@
             const id = document.getElementById('edit-id').value;
             const prop = properties.find(p => p.id === id);
             if (!prop) return;
+
+            // เก็บค่าลิงก์รูปที่อาจพิมพ์ค้างไว้ในช่องก่อนกดบันทึกโดยอัตโนมัติ
+            const pendingUrlInput = document.getElementById('edit-add-img-url');
+            if (pendingUrlInput && pendingUrlInput.value.trim()) {
+                editImagesArray.push(pendingUrlInput.value.trim());
+                pendingUrlInput.value = '';
+            }
 
             prop.title = document.getElementById('edit-title').value;
             prop.listingType = document.getElementById('edit-listingType').value;
@@ -2111,8 +2189,11 @@
 
             closeEditModal();
             renderAdminDashboard();
-            await savePropertyToCloud(prop);
-            showToast(`บันทึกการแก้ไขข้อมูล ${id} ลงฐานข้อมูลถาวรแล้ว!`);
+            applyFilters();
+            const ok = await savePropertyToCloud(prop);
+            if (ok) {
+                showToast(`บันทึกการแก้ไขข้อมูลและรูปภาพ (${prop.images.length} รูป) ของ ${id} เรียบร้อยแล้ว!`);
+            }
         };
 
         // --- 12. ADD NEW PROPERTY + FILE PREVIEW + ADMIN PIN MAP ---
