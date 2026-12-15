@@ -1,0 +1,2000 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- SEO & Open Graph Meta Tags สำหรับแชร์ลง Facebook / LINE -->
+    <title>Atta Asset - ระบบรับฝากขาย ฝากเช่า บ้าน คอนโด ที่ดิน ครบวงจร</title>
+    <meta name="description" content="ค้นหาบ้าน คอนโด ที่ดิน ทำเลศักยภาพ พร้อมระบบคำนวณสินเชื่อ แผนที่แบบเรียลไทม์ และบริการรับฝากขาย-เช่าครบวงจร">
+    <meta property="og:title" content="Atta Asset - ศูนย์รวมอสังหาริมทรัพย์ รับฝากขาย ฝากเช่า ครบวงจร">
+    <meta property="og:description" content="หาบ้าน คอนโด ที่ดิน ง่ายๆ พร้อมแผนที่และระบบคำนวณผ่อนบ้านฟรี">
+    <meta property="og:image" content="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80">
+    <meta property="og:type" content="website">
+
+    <!-- Google Fonts: Prompt & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#2563eb',
+                            600: '#1d4ed8',
+                            700: '#1e40af',
+                            900: '#0f172a',
+                        },
+                        gold: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Leaflet CSS & JS (Interactive Map) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Prompt', 'Inter', sans-serif;
+            scroll-behavior: smooth;
+        }
+        .leaflet-container {
+            z-index: 10 !important;
+            border-radius: 0.75rem;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <!-- TOAST NOTIFICATION SYSTEM -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- TOP NAVIGATION BAR -->
+    <nav class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Brand Logo -->
+                <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchToPublic()">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-brand-900 flex items-center justify-center text-white shadow-md">
+                        <svg class="w-6 h-6 text-gold-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="font-bold text-xl tracking-tight text-slate-900">Atta <span class="text-brand-600">Asset</span></span>
+                        <span class="hidden sm:block text-[10px] text-slate-500 -mt-1 font-medium">Real Estate & Property Portal</span>
+                    </div>
+                </div>
+
+                <!-- Navigation Actions -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button onclick="openFavoritesModal()" class="relative p-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition" title="ทรัพย์ที่บันทึกไว้">
+                        <i data-lucide="heart" class="w-5 h-5 text-rose-500"></i>
+                        <span id="fav-count-badge" class="absolute -top-0.5 -right-0.5 bg-rose-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+                    </button>
+
+                    <button onclick="scrollToSection('list-property-section')" class="hidden sm:inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium px-4 py-2 rounded-xl shadow-sm transition">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i> ฝากขาย/เช่า
+                    </button>
+
+                    <button id="toggle-view-btn" onclick="handleBackofficeToggle()" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl shadow-sm transition">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4 text-gold-400"></i>
+                        <span id="toggle-view-text">เข้าสู่ระบบแอดมิน</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ADMIN LOGIN MODAL (Single Admin Password: achita1515) -->
+    <div id="admin-login-modal" class="fixed inset-0 z-50 hidden bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-slate-100">
+            <div class="bg-slate-900 text-white px-6 py-5 flex justify-between items-center">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center">
+                        <i data-lucide="shield-check" class="w-5 h-5 text-gold-400"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base">เข้าสู่ระบบผู้ดูแล (Admin)</h3>
+                        <p class="text-xs text-slate-400">กรุณากรอกรหัสผ่านเพื่อจัดการระบบ</p>
+                    </div>
+                </div>
+                <button onclick="closeAdminLoginModal()" class="p-1.5 rounded-full hover:bg-white/10 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleAdminLoginSubmit(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">รหัสผ่านผู้ดูแลระบบ (Admin Password)</label>
+                    <div class="relative">
+                        <input type="password" id="admin-password-input" required placeholder="กรอกรหัสผ่าน..." 
+                               class="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                        <i data-lucide="key-round" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+                    </div>
+                    <p id="admin-login-error" class="text-xs text-rose-600 font-medium mt-1.5 hidden">รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง</p>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeAdminLoginModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition">ยกเลิก</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-md transition flex items-center gap-1.5">
+                        <i data-lucide="log-in" class="w-4 h-4"></i> เข้าสู่ระบบ
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- VIEW 1: PUBLIC FRONTEND -->
+    <main id="public-view" class="block">
+
+        <!-- HERO BANNER & SEARCH FILTER -->
+        <section class="relative bg-slate-900 text-white overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1600&q=80" 
+                 alt="Luxury Home Banner" 
+                 class="absolute inset-0 w-full h-full object-cover opacity-35">
+            <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+                <div class="max-w-2xl">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-500/20 border border-gold-400/40 text-gold-300 text-xs font-medium mb-4">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> แพลตฟอร์มซื้อ-ขาย-เช่า อสังหาริมทรัพย์ยุคใหม่
+                    </span>
+                    <h1 class="text-3xl sm:text-5xl font-bold leading-tight mb-4">
+                        ค้นหาบ้านและคอนโดที่ใช่ <br class="hidden sm:inline">ในทำเลที่คุณหลงรัก
+                    </h1>
+                    <p class="text-slate-200 text-sm sm:text-base mb-8">
+                        คัดสรรทรัพย์คุณภาพทั่วกรุงเทพฯ และปริมณฑล พร้อมระบบดูแผนที่ คำนวณค่างวด และนัดชมทรัพย์ออนไลน์ได้ทันที
+                    </p>
+                </div>
+
+                <!-- Search Filter Card -->
+                <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-xl text-slate-800">
+                    <div class="flex gap-2 mb-4 border-b border-slate-100 pb-3">
+                        <button type="button" onclick="setFilterListingType('all')" id="tab-type-all" class="filter-type-btn px-4 py-1.5 rounded-lg text-sm font-semibold bg-brand-600 text-white transition">ทั้งหมด</button>
+                        <button type="button" onclick="setFilterListingType('ขาย')" id="tab-type-sell" class="filter-type-btn px-4 py-1.5 rounded-lg text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">ซื้อ (ขาย)</button>
+                        <button type="button" onclick="setFilterListingType('เช่า')" id="tab-type-rent" class="filter-type-btn px-4 py-1.5 rounded-lg text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">เช่า</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">ทำเล / ชื่อโครงการ / โซน</label>
+                            <div class="relative">
+                                <input type="text" id="filter-location" placeholder="เช่น สุขุมวิท, บางนา, ลาดพร้าว..." 
+                                       oninput="applyFilters()"
+                                       class="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none">
+                                <i data-lucide="map-pin" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">ประเภททรัพย์</label>
+                            <select id="filter-category" onchange="applyFilters()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                                <option value="all">ทุกประเภท (บ้าน / คอนโด / ที่ดิน)</option>
+                                <option value="บ้านเดี่ยว">บ้านเดี่ยว</option>
+                                <option value="คอนโดมิเนียม">คอนโดมิเนียม</option>
+                                <option value="ทาวน์โฮม">ทาวน์โฮม</option>
+                                <option value="ที่ดินเปล่า">ที่ดินเปล่า</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">งบประมาณสูงสุด</label>
+                            <select id="filter-budget" onchange="applyFilters()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                                <option value="all">ไม่จำกัดงบประมาณ</option>
+                                <option value="30000">ไม่เกิน 30,000 บาท/เดือน (เช่า)</option>
+                                <option value="3000000">ไม่เกิน 3 ล้านบาท</option>
+                                <option value="5000000">ไม่เกิน 5 ล้านบาท</option>
+                                <option value="10000000">ไม่เกิน 10 ล้านบาท</option>
+                                <option value="25000000">ไม่เกิน 25 ล้านบาท</option>
+                            </select>
+                        </div>
+
+                        <div class="flex items-end gap-2">
+                            <button onclick="applyFilters()" class="flex-1 bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm shadow-md transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="search" class="w-4 h-4"></i> ค้นหาทรัพย์
+                            </button>
+                            <button onclick="resetFilters()" class="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl transition" title="ล้างตัวกรอง">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PROPERTY LISTING & INTERACTIVE MAP SECTION -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900">รายการอสังหาริมทรัพย์แนะนำ</h2>
+                    <p class="text-sm text-slate-500">พบทรัพย์ที่ตรงกับเงื่อนไขทั้งหมด <span id="result-count" class="font-bold text-brand-600">0</span> รายการ</p>
+                </div>
+
+                <div class="inline-flex bg-slate-200/80 p-1 rounded-xl self-start">
+                    <button onclick="toggleDisplayMode('grid')" id="mode-grid-btn" class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-900 shadow-sm transition">
+                        <i data-lucide="layout-grid" class="w-4 h-4"></i> แสดงแบบการ์ด
+                    </button>
+                    <button onclick="toggleDisplayMode('map')" id="mode-map-btn" class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+                        <i data-lucide="map" class="w-4 h-4"></i> ดูบนแผนที่
+                    </button>
+                </div>
+            </div>
+
+            <!-- GRID VIEW -->
+            <div id="property-grid-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+            <!-- MAP VIEW -->
+            <div id="property-map-container" class="hidden">
+                <div class="bg-white p-3 rounded-2xl shadow-md border border-slate-200">
+                    <div id="main-map" class="w-full h-[520px] rounded-xl"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- OWNER SELF-LISTING FORM -->
+        <section id="list-property-section" class="bg-slate-900 text-white py-14">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-2xl mx-auto mb-10">
+                    <span class="px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 text-xs font-semibold">สำหรับเจ้าของทรัพย์ (Owner Listing)</span>
+                    <h2 class="text-2xl sm:text-3xl font-bold mt-2">ฝากขาย / ฝากเช่า อสังหาริมทรัพย์กับเรา</h2>
+                    <p class="text-slate-300 text-sm mt-2">กรอกข้อมูลเบื้องต้นเพื่อให้ทีมงานมืออาชีพช่วยทำการตลาด ถ่ายภาพ และคัดกรองผู้ซื้อ/ผู้เช่าคุณภาพให้คุณ</p>
+                </div>
+
+                <form id="owner-listing-form" onsubmit="handleOwnerSubmit(event)" class="bg-white text-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล เจ้าของทรัพย์ *</label>
+                            <input type="text" id="owner-name" required placeholder="ระบุชื่อ-นามสกุล" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์โทรศัพท์ / LINE ID *</label>
+                            <input type="text" id="owner-phone" required placeholder="เช่น 081-234-5678" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ความประสงค์ *</label>
+                            <select id="owner-type" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                                <option value="ขาย">ฝากขาย</option>
+                                <option value="เช่า">ฝากเช่า</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ประเภททรัพย์ *</label>
+                            <select id="owner-category" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                                <option value="บ้านเดี่ยว">บ้านเดี่ยว</option>
+                                <option value="คอนโดมิเนียม">คอนโดมิเนียม</option>
+                                <option value="ทาวน์โฮม">ทาวน์โฮม</option>
+                                <option value="ที่ดินเปล่า">ที่ดินเปล่า</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อโครงการ / ทำเลที่ตั้งทรัพย์ *</label>
+                            <input type="text" id="owner-title" required placeholder="เช่น บ้านเดี่ยว หมู่บ้านลัดดารมย์ บางนา-ตราด กม.7" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ราคาที่ต้องการ (บาท) *</label>
+                            <input type="number" id="owner-price" required placeholder="เช่น 6500000" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">พื้นที่ใช้สอย / ขนาดที่ดิน</label>
+                            <input type="text" id="owner-area" placeholder="เช่น 180 ตร.ม. / 60 ตร.ว." class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">รายละเอียดเพิ่มเติม</label>
+                            <textarea id="owner-desc" rows="3" placeholder="ระบุจำนวนห้องนอน ห้องน้ำ จุดเด่น หรือเฟอร์นิเจอร์ที่มีให้..." class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 p-4 bg-slate-50 rounded-xl border border-slate-200 flex items-start gap-3">
+                        <input type="checkbox" id="pdpa-consent" required class="mt-1 w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500">
+                        <label for="pdpa-consent" class="text-xs text-slate-600 leading-relaxed">
+                            <span class="font-semibold text-slate-800">ความยินยอมตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล (PDPA):</span> ข้าพเจ้ายินยอมให้ Atta Asset เก็บรวบรวม ใช้ และเปิดเผยข้อมูลส่วนบุคคลข้างต้นเพื่อวัตถุประสงค์ในการติดต่อประสานงานและทำการตลาดอสังหาริมทรัพย์ตามนโยบายความเป็นส่วนตัวของบริษัท
+                        </label>
+                    </div>
+
+                    <div class="mt-6 flex justify-end">
+                        <button type="submit" class="w-full sm:w-auto bg-brand-600 hover:bg-brand-700 text-white font-semibold px-8 py-3 rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4"></i> ส่งข้อมูลฝากขาย/เช่า
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- VIEW 2: BACK-OFFICE ADMIN DASHBOARD -->
+    <section id="backoffice-view" class="hidden min-h-screen bg-slate-100 pb-16">
+        <div class="bg-slate-900 text-white py-5 px-4 sm:px-6 lg:px-8 shadow-md">
+            <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-md bg-gold-500 text-slate-900 text-xs font-bold uppercase">Single Admin</span>
+                        <h1 class="text-xl sm:text-2xl font-bold">Atta Asset Back-Office System</h1>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1">ระบบจัดการประกาศอสังหาริมทรัพย์ ลีดลูกค้า และข้อมูลทั้งหมด (สิทธิ์ผู้ดูแลสูงสุด)</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 bg-slate-800 px-3.5 py-2 rounded-xl border border-slate-700">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span class="text-xs font-semibold text-white">สถานะ: ผู้ดูแลระบบ (Admin)</span>
+                    </div>
+                    <button onclick="logoutAdmin()" class="px-3 py-1 bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i> ออกจากระบบ
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+            <!-- KPI SUMMARY CARDS -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-500">ทรัพย์ทั้งหมดในระบบ</span>
+                        <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i data-lucide="building-2" class="w-4 h-4"></i></div>
+                    </div>
+                    <p id="stat-total" class="text-2xl font-bold text-slate-900 mt-2">0</p>
+                    <span class="text-[11px] text-emerald-600 font-medium">+2 รายการใหม่สัปดาห์นี้</span>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-500">สถานะพร้อมขาย / เช่า</span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-4 h-4"></i></div>
+                    </div>
+                    <p id="stat-available" class="text-2xl font-bold text-slate-900 mt-2">0</p>
+                    <span class="text-[11px] text-slate-400">ออนไลน์อยู่บนหน้าเว็บ</span>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-500">ลีดลูกค้า / นัดดูทรัพย์</span>
+                        <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></div>
+                    </div>
+                    <p id="stat-leads" class="text-2xl font-bold text-slate-900 mt-2">0</p>
+                    <span class="text-[11px] text-purple-600 font-medium">รอเอเจนต์ติดต่อกลับ</span>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-amber-200 bg-amber-50/30">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-amber-800">สัญญาใกล้หมดอายุ</span>
+                        <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center"><i data-lucide="alert-triangle" class="w-4 h-4"></i></div>
+                    </div>
+                    <p id="stat-expiring" class="text-2xl font-bold text-amber-700 mt-2">0</p>
+                    <span id="stat-expiring-sub" class="text-[11px] text-amber-700">ภายใน 60 วันข้างหน้า</span>
+                </div>
+            </div>
+
+            <!-- BACK-OFFICE NAVIGATION TABS -->
+            <div class="flex flex-wrap gap-2 mb-6 bg-white p-2 rounded-2xl shadow-sm border border-slate-200">
+                <button onclick="switchAdminTab('properties')" id="tab-properties" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white transition flex items-center gap-1.5">
+                    <i data-lucide="list" class="w-4 h-4"></i> จัดการประกาศทรัพย์
+                </button>
+                <button onclick="switchAdminTab('add')" id="tab-add" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">
+                    <i data-lucide="plus-square" class="w-4 h-4"></i> ลงประกาศใหม่ + ปักหมุด
+                </button>
+                <button onclick="switchAdminTab('leads')" id="tab-leads" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">
+                    <i data-lucide="phone-incoming" class="w-4 h-4"></i> รายการลีด & นัดดูทรัพย์
+                </button>
+                <button onclick="switchAdminTab('contracts')" id="tab-contracts" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">
+                    <i data-lucide="file-clock" class="w-4 h-4"></i> สัญญาฝากขายใกล้หมดอายุ
+                </button>
+            </div>
+
+            <!-- TAB 1: MANAGE PROPERTIES TABLE -->
+            <div id="admin-panel-properties" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h3 class="font-bold text-slate-900">รายการทรัพย์ทั้งหมดในระบบ</h3>
+                    <span class="text-xs text-slate-500">* กดปุ่มดินสอเพื่อแก้ไขข้อมูล รูปภาพ และวิดีโอ</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                                <th class="py-3.5 px-4">ทรัพย์ / รหัส</th>
+                                <th class="py-3.5 px-4">ราคา</th>
+                                <th class="py-3.5 px-4">เจ้าของ / เอเจนต์ดูแล</th>
+                                <th class="py-3.5 px-4">สถานะประกาศ</th>
+                                <th class="py-3.5 px-4 text-right">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-properties-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 2: ADD NEW PROPERTY + MAP PIN PICKER -->
+            <div id="admin-panel-add" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <h3 class="font-bold text-lg text-slate-900 mb-4">ลงประกาศทรัพย์ใหม่ + ปักหมุดแผนที่</h3>
+                <form id="admin-add-form" onsubmit="handleAdminAddProperty(event)" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อหัวข้อประกาศ *</label>
+                            <input type="text" id="new-title" required placeholder="เช่น ขายด่วน! คอนโดหรูติด BTS อโศก 2 ห้องนอน" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">ประเภทประกาศ</label>
+                                <select id="new-listingType" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                                    <option value="ขาย">ขาย</option>
+                                    <option value="เช่า">เช่า</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">ประเภททรัพย์</label>
+                                <select id="new-category" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                                    <option value="บ้านเดี่ยว">บ้านเดี่ยว</option>
+                                    <option value="คอนโดมิเนียม">คอนโดมิเนียม</option>
+                                    <option value="ทาวน์โฮม">ทาวน์โฮม</option>
+                                    <option value="ที่ดินเปล่า">ที่ดินเปล่า</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">ราคา (บาท) *</label>
+                                <input type="number" id="new-price" required placeholder="4500000" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">ทำเล / ย่าน *</label>
+                                <input type="text" id="new-location" required placeholder="เช่น สุขุมวิท / อโศก" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">ห้องนอน</label>
+                                <input type="number" id="new-beds" value="2" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">ห้องน้ำ</label>
+                                <input type="number" id="new-baths" value="2" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">พื้นที่ (ตร.ม./ตร.ว.)</label>
+                                <input type="text" id="new-area" value="65 ตร.ม." class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อเจ้าของทรัพย์</label>
+                                <input type="text" id="new-owner" value="คุณสมชาย ใจดี" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">เอเจนต์ผู้รับผิดชอบ</label>
+                                <select id="new-agent" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                                    <option value="คุณเจนนี่ (Senior Agent)">คุณเจนนี่ (Senior Agent)</option>
+                                    <option value="คุณนนท์ (Property Consultant)">คุณนนท์ (Property Consultant)</option>
+                                    <option value="คุณแพรว (Condo Specialist)">คุณแพรว (Condo Specialist)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
+                            <label class="block text-xs font-bold text-slate-700">รูปภาพประกอบประกาศ (ใส่ได้หลายรูป)</label>
+                            <textarea id="new-images" rows="2" placeholder="ใส่ลิงก์รูปภาพ URL คั่นด้วยเครื่องหมายจุลภาค (,) หรือขึ้นบรรทัดใหม่..." class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs">https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80</textarea>
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-500 mb-1">หรือเลือกไฟล์รูปภาพจากเครื่อง (เลือกได้หลายไฟล์):</label>
+                                <input type="file" id="new-image-files" accept="image/*" multiple onchange="previewUploadedFiles(event, 'new-files-preview')" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100">
+                                <div id="new-files-preview" class="flex flex-wrap gap-2 mt-2"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ลิงก์วิดีโอรีวิวบ้าน/คอนโด (YouTube หรือ MP4 URL)</label>
+                            <input type="url" id="new-video" placeholder="เช่น https://www.youtube.com/watch?v=..." class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">รายละเอียดจุดเด่นทรัพย์</label>
+                            <textarea id="new-desc" rows="2" placeholder="บรรยายจุดเด่น เฟอร์นิเจอร์ ทำเลใกล้เคียง..." class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">คลิกบนแผนที่เพื่อปักหมุดพิกัดทรัพย์ *</label>
+                        <div id="admin-picker-map" class="w-full h-80 lg:flex-1 rounded-xl border border-slate-200"></div>
+                        <div class="grid grid-cols-2 gap-3 mt-3">
+                            <div>
+                                <label class="block text-[11px] text-slate-500">Latitude (ละติจูด)</label>
+                                <input type="text" id="new-lat" value="13.7563" readonly class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-500">Longitude (ลองจิจูด)</label>
+                                <input type="text" id="new-lng" value="100.5018" readonly class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono">
+                            </div>
+                        </div>
+                        <button type="submit" class="mt-4 w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                            <i data-lucide="save" class="w-4 h-4"></i> บันทึกและเผยแพร่ประกาศทันที
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- TAB 3: LEADS & VIEWING APPOINTMENTS -->
+            <div id="admin-panel-leads" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-5 border-b border-slate-100">
+                    <h3 class="font-bold text-slate-900">รายการลูกค้าที่ติดต่อ / นัดเข้าชมทรัพย์</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                                <th class="py-3.5 px-4">ชื่อลูกค้า</th>
+                                <th class="py-3.5 px-4">เบอร์โทร / LINE</th>
+                                <th class="py-3.5 px-4">ทรัพย์ที่สนใจ</th>
+                                <th class="py-3.5 px-4">วันที่นัด / ข้อความ</th>
+                                <th class="py-3.5 px-4">สถานะติดตาม</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-leads-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 4: EXPIRING CONTRACTS -->
+            <div id="admin-panel-contracts" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <h3 class="font-bold text-slate-900 mb-1">แจ้งเตือนสัญญาฝากขาย/เช่าที่ใกล้หมดอายุ</h3>
+                <p class="text-xs text-slate-500 mb-4">รายการสัญญา Exclusive / สัญญาเปิด ที่จะครบกำหนดภายใน 60 วัน เพื่อให้เอเจนต์ติดต่อต่อสัญญา</p>
+                <div id="admin-contracts-list" class="space-y-3"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MODAL: EDIT PROPERTY -->
+    <div id="edit-property-modal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm overflow-y-auto p-4">
+        <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden my-6">
+            <div class="flex items-center justify-between px-6 py-4 bg-slate-900 text-white">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-5 h-5 text-gold-400"></i>
+                    <h3 class="font-bold text-base">แก้ไขข้อมูลประกาศทรัพย์ (<span id="edit-prop-id-label"></span>)</h3>
+                </div>
+                <button onclick="closeEditModal()" class="p-1.5 rounded-full hover:bg-white/10 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="edit-property-form" onsubmit="handleEditPropertySubmit(event)" class="p-6 space-y-5">
+                <input type="hidden" id="edit-id">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อหัวข้อประกาศ *</label>
+                        <input type="text" id="edit-title" required class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">ประเภทประกาศ</label>
+                        <select id="edit-listingType" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                            <option value="ขาย">ขาย</option>
+                            <option value="เช่า">เช่า</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">ประเภททรัพย์</label>
+                        <select id="edit-category" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                            <option value="บ้านเดี่ยว">บ้านเดี่ยว</option>
+                            <option value="คอนโดมิเนียม">คอนโดมิเนียม</option>
+                            <option value="ทาวน์โฮม">ทาวน์โฮม</option>
+                            <option value="ที่ดินเปล่า">ที่ดินเปล่า</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">ราคา (บาท) *</label>
+                        <input type="number" id="edit-price" required class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">ทำเล / ย่าน *</label>
+                        <input type="text" id="edit-location" required class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                    </div>
+
+                    <div class="sm:col-span-2 grid grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ห้องนอน</label>
+                            <input type="number" id="edit-beds" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ห้องน้ำ</label>
+                            <input type="number" id="edit-baths" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">พื้นที่ใช้สอย</label>
+                            <input type="text" id="edit-area" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">เจ้าของทรัพย์</label>
+                        <input type="text" id="edit-owner" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">เอเจนต์ผู้รับผิดชอบ</label>
+                        <input type="text" id="edit-agent" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                </div>
+
+                <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                            <i data-lucide="images" class="w-4 h-4 text-brand-600"></i> รูปภาพทั้งหมดของทรัพย์นี้ (<span id="edit-img-count">0</span> รูป)
+                        </label>
+                    </div>
+
+                    <div id="edit-images-list" class="grid grid-cols-3 sm:grid-cols-4 gap-3"></div>
+
+                    <div class="flex gap-2 pt-2">
+                        <input type="url" id="edit-add-img-url" placeholder="วางลิงก์รูปภาพใหม่ (https://...) เพื่อเพิ่มรูป" class="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs">
+                        <button type="button" onclick="addImageUrlToEditList()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition shrink-0">
+                            + เพิ่มลิงก์รูป
+                        </button>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-500 mb-1">หรืออัปโหลดรูปภาพเพิ่มเติมจากเครื่อง:</label>
+                        <input type="file" accept="image/*" multiple onchange="handleEditFileUpload(event)" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100">
+                    </div>
+                </div>
+
+                <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                    <label class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                        <i data-lucide="video" class="w-4 h-4 text-rose-600"></i> วิดีโอแนะนำทรัพย์ (YouTube URL หรือ ลิงก์ไฟล์ MP4)
+                    </label>
+                    <input type="url" id="edit-video" placeholder="เช่น https://www.youtube.com/watch?v=dQw4w9WgXcQ หรือ https://.../video.mp4" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm">
+                    <p class="text-[11px] text-slate-500">* หากใส่ลิงก์วิดีโอ ระบบจะแสดงเครื่องเล่นวิดีโอในหน้ารายละเอียดทรัพย์ให้ลูกค้ากดดูได้ทันที</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">รายละเอียดและจุดเด่นทรัพย์</label>
+                    <textarea id="edit-desc" rows="3" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeEditModal()" class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition">ยกเลิก</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-md transition flex items-center gap-1.5">
+                        <i data-lucide="check" class="w-4 h-4"></i> บันทึกการแก้ไข
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 1: PROPERTY DETAIL + MORTGAGE CALCULATOR + BOOK VIEWING -->
+    <div id="property-modal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm overflow-y-auto p-4">
+        <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden my-6">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <span id="modal-badge" class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-brand-100 text-brand-700">ขาย</span>
+                    <span id="modal-code" class="text-xs text-slate-400 font-mono">BP-101</span>
+                </div>
+                <button onclick="closePropertyModal()" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6">
+                <div class="relative rounded-2xl overflow-hidden bg-slate-900 mb-3 group">
+                    <img id="modal-main-img" src="" alt="Property" class="w-full h-64 sm:h-96 object-cover">
+                    <button onclick="openFullscreenGallery()" class="absolute bottom-3 right-3 bg-slate-900/80 hover:bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-xl backdrop-blur-sm flex items-center gap-1.5 transition">
+                        <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> ขยายภาพเต็มจอ (<span id="modal-img-total">1</span> รูป)
+                    </button>
+                </div>
+
+                <div id="modal-thumbnails" class="flex gap-2 overflow-x-auto pb-2 mb-5"></div>
+
+                <div id="modal-video-section" class="hidden mb-6 bg-slate-900 rounded-2xl overflow-hidden border border-slate-200">
+                    <div class="px-4 py-2.5 bg-slate-800 text-white text-xs font-semibold flex items-center gap-2">
+                        <i data-lucide="play-circle" class="w-4 h-4 text-rose-400"></i> วิดีโอรีวิวและพาชมบรรยากาศจริง
+                    </div>
+                    <div id="modal-video-container" class="aspect-video w-full bg-black"></div>
+                </div>
+
+                <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-6 border-b border-slate-100">
+                    <div>
+                        <h2 id="modal-title" class="text-xl sm:text-2xl font-bold text-slate-900">ชื่อโครงการ</h2>
+                        <p class="text-sm text-slate-500 flex items-center gap-1.5 mt-1">
+                            <i data-lucide="map-pin" class="w-4 h-4 text-brand-600"></i>
+                            <span id="modal-location">ทำเลที่ตั้ง</span>
+                        </p>
+                    </div>
+                    <div class="md:text-right">
+                        <div id="modal-price" class="text-2xl sm:text-3xl font-bold text-brand-600">฿0</div>
+                        <a id="modal-gmaps-link" href="#" target="_blank" rel="noopener noreferrer" 
+                           class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-3 py-1.5 rounded-lg transition">
+                            <i data-lucide="navigation" class="w-3.5 h-3.5"></i> นำทางด้วย Google Maps
+                        </a>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 my-6">
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                        <span class="text-xs text-slate-400 block">ประเภท</span>
+                        <span id="modal-category" class="font-semibold text-sm text-slate-800">บ้านเดี่ยว</span>
+                    </div>
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                        <span class="text-xs text-slate-400 block">ห้องนอน</span>
+                        <span id="modal-beds" class="font-semibold text-sm text-slate-800">3 ห้อง</span>
+                    </div>
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                        <span class="text-xs text-slate-400 block">ห้องน้ำ</span>
+                        <span id="modal-baths" class="font-semibold text-sm text-slate-800">3 ห้อง</span>
+                    </div>
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                        <span class="text-xs text-slate-400 block">พื้นที่ใช้สอย</span>
+                        <span id="modal-area" class="font-semibold text-sm text-slate-800">180 ตร.ม.</span>
+                    </div>
+                </div>
+
+                <div class="mb-8">
+                    <h3 class="font-bold text-slate-900 mb-2">รายละเอียดและจุดเด่น</h3>
+                    <p id="modal-desc" class="text-sm text-slate-600 leading-relaxed"></p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-6 border-t border-slate-200">
+                    <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200/80">
+                        <h4 class="font-bold text-slate-900 flex items-center gap-2 mb-4">
+                            <i data-lucide="calculator" class="w-4 h-4 text-brand-600"></i> คำนวณค่าผ่อนบ้านเบื้องต้น
+                        </h4>
+                        <div class="space-y-3 text-sm">
+                            <div>
+                                <label class="text-xs text-slate-500">ราคาทรัพย์ (บาท)</label>
+                                <input type="number" id="calc-price" oninput="calculateMortgage()" class="w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl font-semibold">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="text-xs text-slate-500">เงินดาวน์ (%)</label>
+                                    <input type="number" id="calc-down" value="10" min="0" max="90" oninput="calculateMortgage()" class="w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="text-xs text-slate-500">ระยะเวลาผ่อน (ปี)</label>
+                                    <input type="number" id="calc-years" value="30" min="5" max="40" oninput="calculateMortgage()" class="w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500">อัตราดอกเบี้ยเฉลี่ยต่อปี (%)</label>
+                                <input type="number" id="calc-rate" value="3.5" step="0.1" oninput="calculateMortgage()" class="w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl">
+                            </div>
+                            <div class="mt-4 p-4 bg-brand-600 text-white rounded-xl flex items-center justify-between">
+                                <span class="text-xs">ยอดผ่อนชำระต่อเดือนโดยประมาณ</span>
+                                <span id="calc-result" class="text-xl font-bold">฿0 / เดือน</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                        <h4 class="font-bold text-slate-900 flex items-center gap-2 mb-1">
+                            <i data-lucide="calendar-check" class="w-4 h-4 text-emerald-600"></i> นัดเข้าชมทรัพย์ / สอบถามเอเจนต์
+                        </h4>
+                        <p class="text-xs text-slate-500 mb-4">ส่งข้อมูลตรงถึงเอเจนต์ผู้ดูแล: <span id="modal-agent-name" class="font-semibold text-slate-700"></span></p>
+                        <form onsubmit="handleViewingSubmit(event)" class="space-y-3 text-sm">
+                            <input type="text" id="lead-name" required placeholder="ชื่อ-นามสกุล ของคุณ *" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl">
+                            <input type="text" id="lead-phone" required placeholder="เบอร์โทรศัพท์ / LINE ID *" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl">
+                            <input type="date" id="lead-date" required class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-slate-600">
+                            <textarea id="lead-note" rows="2" placeholder="ช่วงเวลาที่สะดวก หรือคำถามเพิ่มเติม..." class="w-full px-3.5 py-2 border border-slate-200 rounded-xl"></textarea>
+                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl shadow transition">
+                                ยืนยันการนัดดูทรัพย์
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: FULLSCREEN IMAGE LIGHTBOX -->
+    <div id="fullscreen-lightbox" class="fixed inset-0 z-50 hidden bg-black/95 flex flex-col items-center justify-center p-4">
+        <button onclick="closeFullscreenGallery()" class="absolute top-5 right-5 bg-white/10 hover:bg-white/20 text-white p-2.5 rounded-full transition">
+            <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+        <div class="relative w-full max-w-5xl flex items-center justify-center">
+            <button onclick="prevLightboxImage()" class="absolute left-2 sm:left-4 bg-white/15 hover:bg-white/30 text-white p-3 rounded-full transition">
+                <i data-lucide="chevron-left" class="w-6 h-6"></i>
+            </button>
+            <img id="lightbox-img" src="" class="max-w-full max-h-[80vh] rounded-xl object-contain">
+            <button onclick="nextLightboxImage()" class="absolute right-2 sm:right-4 bg-white/15 hover:bg-white/30 text-white p-3 rounded-full transition">
+                <i data-lucide="chevron-right" class="w-6 h-6"></i>
+            </button>
+        </div>
+        <div id="lightbox-counter" class="text-white/80 text-xs mt-3 font-medium">1 / 1</div>
+    </div>
+
+    <!-- MODAL 3: SAVED FAVORITES MODAL -->
+    <div id="favorites-modal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm overflow-y-auto p-4">
+        <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden my-10">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+                <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="heart" class="w-5 h-5 text-rose-500 fill-rose-500"></i> ทรัพย์ที่คุณบันทึกไว้
+                </h3>
+                <button onclick="closeFavoritesModal()" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="favorites-list-container" class="p-6 space-y-3 max-h-[65vh] overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-950 text-slate-400 py-10 border-t border-slate-800 text-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-2">
+                <span class="font-bold text-base text-white">Atta <span class="text-brand-500">Asset</span></span>
+                <span>• ระบบรับฝากขาย ฝากเช่า อสังหาริมทรัพย์ครบวงจร</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="flex items-center gap-1 text-emerald-400"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i> SSL Secured & PDPA Compliant</span>
+                <span>© 2026 Atta Asset All Rights Reserved.</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- APPLICATION LOGIC (JAVASCRIPT + REAL-TIME CLOUD DATABASE) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        function refreshIcons() {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        }
+
+        // --- 1. CLOUD DATABASE CONNECTION ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'baandb-dce02';
+        const firebaseConfig = {
+            apiKey: "AIzaSyCtNvorLYvTUTVSzuVbsY0nJbVd7vrN2Aw",
+            authDomain: "baandb-dce02.firebaseapp.com",
+            projectId: "baandb-dce02",
+            storageBucket: "baandb-dce02.firebasestorage.app",
+            messagingSenderId: "1026830277264",
+            appId: "1:1026830277264:web:1b1cc454ae821582c59615"
+        };
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+
+        // --- 2. SEED DATA ---
+        const defaultSeedProperties = [
+            {
+                id: 'BP-101',
+                title: 'บ้านเดี่ยวหรูสไตล์โมเดิร์น 2 ชั้น หมู่บ้านบางกอก บูเลอวาร์ด บางนา-ศรีนครินทร์',
+                listingType: 'ขาย',
+                category: 'บ้านเดี่ยว',
+                price: 12900000,
+                location: 'บางนา - ศรีนครินทร์',
+                beds: 4,
+                baths: 4,
+                area: '245 ตร.ม. / 68 ตร.ว.',
+                lat: 13.6682,
+                lng: 100.6445,
+                status: 'พร้อมขาย',
+                ownerName: 'คุณวิชัย รุ่งเรือง',
+                agentName: 'คุณเจนนี่ (Senior Agent)',
+                contractExpiry: '2027-01-15',
+                createdAt: 1734200005000,
+                images: [
+                    'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1000&q=80',
+                    'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1000&q=80',
+                    'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1000&q=80'
+                ],
+                videoUrl: 'https://www.youtube.com/watch?v=ysz5S6PUM-U',
+                description: 'บ้านเดี่ยวหลังมุม บรรยากาศร่มรื่น ตกแต่ง Built-in ทั้งหลัง พร้อมชุดครัวฝรั่งและครัวไทยแยกสัดส่วน ใกล้ Mega Bangna และรถไฟฟ้าสายสีเหลือง ระบบรักษาความปลอดภัย 24 ชม.'
+            },
+            {
+                id: 'BP-102',
+                title: 'คอนโดมิเนียมหรูใจกลางสุขุมวิท ใกล้ BTS พร้อมพงษ์ & EmQuartier',
+                listingType: 'เช่า',
+                category: 'คอนโดมิเนียม',
+                price: 38000,
+                location: 'สุขุมวิท 24 - พร้อมพงษ์',
+                beds: 2,
+                baths: 2,
+                area: '72 ตร.ม.',
+                lat: 13.7265,
+                lng: 100.5692,
+                status: 'พร้อมเช่า',
+                ownerName: 'คุณนลินี ทรัพย์ไพศาล',
+                agentName: 'คุณแพรว (Condo Specialist)',
+                contractExpiry: '2027-05-20',
+                createdAt: 1734200004000,
+                images: [
+                    'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1000&q=80',
+                    'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1000&q=80'
+                ],
+                videoUrl: '',
+                description: 'ห้องมุมชั้นสูง วิวเมืองโล่งโปร่ง เฟอร์นิเจอร์ครบพร้อมเครื่องใช้ไฟฟ้า Smart TV 65 นิ้ว เครื่องซักผ้าอบผ้าในตัว ส่วนกลางระดับโรงแรม 5 ดาว สระว่ายน้ำ Infinity Edge'
+            },
+            {
+                id: 'BP-103',
+                title: 'ทาวน์โฮม 3 ชั้น สไตล์มินิมอล ทำเลลาดพร้าว-เลียบด่วนเอกมัย-รามอินทรา',
+                listingType: 'ขาย',
+                category: 'ทาวน์โฮม',
+                price: 5850000,
+                location: 'ลาดพร้าว - เลียบด่วน',
+                beds: 3,
+                baths: 3,
+                area: '185 ตร.ม. / 24 ตร.ว.',
+                lat: 13.8054,
+                lng: 100.6182,
+                status: 'พร้อมขาย',
+                ownerName: 'คุณธนากร กิจเจริญ',
+                agentName: 'คุณนนท์ (Property Consultant)',
+                contractExpiry: '2027-01-28',
+                createdAt: 1734200003000,
+                images: [
+                    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80',
+                    'https://images.unsplash.com/photo-1600573472592-401b489a3cdc?auto=format&fit=crop&w=1000&q=80'
+                ],
+                videoUrl: '',
+                description: 'ทาวน์โฮมหน้ากว้าง 5.5 เมตร จอดรถได้ 2 คัน เหมาะทั้งอยู่อาศัยและทำโฮมออฟฟิศ เดินทางสะดวกใกล้ทางด่วนฉลองรัช และ Central EastVille'
+            },
+            {
+                id: 'BP-104',
+                title: 'ที่ดินเปล่าถมแล้ว 1 ไร่ ทำเลทองติดถนนใหญ่ ย่านราชพฤกษ์-ปิ่นเกล้า',
+                listingType: 'ขาย',
+                category: 'ที่ดินเปล่า',
+                price: 22000000,
+                location: 'ราชพฤกษ์ - ตลิ่งชัน',
+                beds: 0,
+                baths: 0,
+                area: '400 ตร.ว. (1 ไร่)',
+                lat: 13.7812,
+                lng: 100.4485,
+                status: 'ติดจอง',
+                ownerName: 'คุณสุรชัย มั่งมี',
+                agentName: 'คุณเจนนี่ (Senior Agent)',
+                contractExpiry: '2027-06-10',
+                createdAt: 1734200002000,
+                images: [
+                    'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=80'
+                ],
+                videoUrl: '',
+                description: 'ที่ดินรูปสี่เหลี่ยมผืนผ้าสวย ถมสูงเสมอถนน หน้ากว้างติดถนน 32 เมตร เหมาะสร้างบ้านพักอาศัยหรู คลินิก หรือคอมมูนิตี้มอลล์ขนาดย่อม'
+            },
+            {
+                id: 'BP-105',
+                title: 'คอนโดแต่งครบพร้อมอยู่ ติด MRT พระราม 9 ใกล้ตึก G Tower & เซ็นทรัลพระราม 9',
+                listingType: 'ขาย',
+                category: 'คอนโดมิเนียม',
+                price: 4290000,
+                location: 'พระราม 9 - รัชดา',
+                beds: 1,
+                baths: 1,
+                area: '38 ตร.ม.',
+                lat: 13.7589,
+                lng: 100.5661,
+                status: 'พร้อมขาย',
+                ownerName: 'คุณกมลวรรณ ศรีสุข',
+                agentName: 'คุณแพรว (Condo Specialist)',
+                contractExpiry: '2027-04-02',
+                createdAt: 1734200001000,
+                images: [
+                    'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1000&q=80'
+                ],
+                videoUrl: '',
+                description: 'ห้องสวยสภาพใหม่มาก เจ้าของดูแลอย่างดี ขายพร้อมผู้เช่าหรือพร้อมเข้าอยู่ได้ทันที ผลตอบแทนค่าเช่าเฉลี่ย 5.5% ต่อปี'
+            }
+        ];
+
+        const defaultSeedLeads = [
+            { id: 'LD-01', name: 'คุณกิตติพงษ์ วัฒนา', phone: '089-456-1122', propertyTitle: 'บ้านเดี่ยวหรูสไตล์โมเดิร์น บางนา', date: '2026-12-18', note: 'ขอนัดดูช่วงบ่าย 2 โมงครับ', status: 'นัดดูแล้ว', createdAt: 1734200002000 },
+            { id: 'LD-02', name: 'คุณพิมพ์ชนก อรุณรุ่ง', phone: '086-789-3344 (Line: pim_arun)', propertyTitle: 'คอนโดมิเนียมหรูใจกลางสุขุมวิท 24', date: '2026-12-20', note: 'สนใจเช่าสัญญาระยะยาว 1 ปี', status: 'รอติดต่อกลับ', createdAt: 1734200001000 }
+        ];
+
+        let properties = [...defaultSeedProperties];
+        let leads = [...defaultSeedLeads];
+
+        // --- 3. GLOBAL STATE ---
+        let filterListingType = 'all';
+        let savedIds = [];
+        let currentView = 'public';
+        let isAdminAuthenticated = false;
+        let mainMap = null;
+        let adminPickerMap = null;
+        let adminPickerMarker = null;
+        let activeModalProperty = null;
+        let currentLightboxIndex = 0;
+        let editImagesArray = [];
+        let isSeeded = false;
+
+        // --- 4. CLOUD PERSISTENCE HELPERS ---
+        async function initCloudDatabase() {
+            if (!firebaseConfig) return;
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                if (!currentUser) return;
+
+                const propsCol = collection(db, 'artifacts', appId, 'public', 'data', 'properties');
+                onSnapshot(propsCol, async (snapshot) => {
+                    if (snapshot.empty && !isSeeded) {
+                        isSeeded = true;
+                        for (const item of defaultSeedProperties) {
+                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'properties', item.id), item);
+                        }
+                        return;
+                    }
+                    const loaded = [];
+                    snapshot.forEach(docSnap => loaded.push(docSnap.data()));
+                    loaded.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    properties = loaded;
+                    applyFilters();
+                    if (currentView === 'backoffice') renderAdminDashboard();
+                }, (err) => {
+                    console.warn('Firestore properties listener fallback:', err.message);
+                });
+
+                const leadsCol = collection(db, 'artifacts', appId, 'public', 'data', 'leads');
+                onSnapshot(leadsCol, async (snapshot) => {
+                    if (snapshot.empty && !isSeeded) {
+                        for (const lead of defaultSeedLeads) {
+                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'leads', lead.id), lead);
+                        }
+                        return;
+                    }
+                    const loadedLeads = [];
+                    snapshot.forEach(docSnap => loadedLeads.push(docSnap.data()));
+                    loadedLeads.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    leads = loadedLeads;
+                    if (currentView === 'backoffice') renderAdminDashboard();
+                }, (err) => {
+                    console.warn('Firestore leads listener fallback:', err.message);
+                });
+
+                const favDocRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'preferences', 'favorites');
+                onSnapshot(favDocRef, (docSnap) => {
+                    if (docSnap.exists() && Array.isArray(docSnap.data().savedIds)) {
+                        savedIds = docSnap.data().savedIds;
+                        updateFavBadge();
+                        applyFilters();
+                    }
+                }, (err) => {
+                    console.warn('Firestore favorites listener fallback:', err.message);
+                });
+
+            } catch (error) {
+                console.warn('Running with local state fallback:', error.message);
+            }
+        }
+
+        async function savePropertyToCloud(propObj) {
+            if (!db || !currentUser) return;
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'properties', propObj.id), propObj);
+            } catch (err) {
+                console.warn('Could not sync property to cloud:', err.message);
+            }
+        }
+
+        async function updatePropertyInCloud(id, partialData) {
+            if (!db || !currentUser) return;
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'properties', id), partialData);
+            } catch (err) {
+                console.warn('Could not update property in cloud:', err.message);
+            }
+        }
+
+        async function deletePropertyFromCloud(id) {
+            if (!db || !currentUser) return;
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'properties', id));
+            } catch (err) {
+                console.warn('Could not delete property from cloud:', err.message);
+            }
+        }
+
+        async function saveLeadToCloud(leadObj) {
+            if (!db || !currentUser) return;
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'leads', leadObj.id), leadObj);
+            } catch (err) {
+                console.warn('Could not save lead to cloud:', err.message);
+            }
+        }
+
+        async function saveFavoritesToCloud(ids) {
+            if (!db || !currentUser) return;
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'preferences', 'favorites'), { savedIds: ids });
+            } catch (err) {
+                console.warn('Could not save favorites to cloud:', err.message);
+            }
+        }
+
+        // --- 5. VIEW TOGGLE & SINGLE ADMIN LOGIN ---
+        window.handleBackofficeToggle = function() {
+            if (currentView === 'public') {
+                if (isAdminAuthenticated) {
+                    switchToBackoffice();
+                } else {
+                    openAdminLoginModal();
+                }
+            } else {
+                switchToPublic();
+            }
+        };
+
+        window.openAdminLoginModal = function() {
+            const modal = document.getElementById('admin-login-modal');
+            const input = document.getElementById('admin-password-input');
+            const err = document.getElementById('admin-login-error');
+            input.value = '';
+            err.classList.add('hidden');
+            modal.classList.remove('hidden');
+            setTimeout(() => input.focus(), 100);
+            refreshIcons();
+        };
+
+        window.closeAdminLoginModal = function() {
+            document.getElementById('admin-login-modal').classList.add('hidden');
+        };
+
+        window.handleAdminLoginSubmit = function(e) {
+            e.preventDefault();
+            const password = document.getElementById('admin-password-input').value;
+            const err = document.getElementById('admin-login-error');
+
+            if (password === 'achita1515') {
+                isAdminAuthenticated = true;
+                err.classList.add('hidden');
+                closeAdminLoginModal();
+                showToast('เข้าสู่ระบบแอดมินสำเร็จ ยินดีต้อนรับครับ!');
+                switchToBackoffice();
+            } else {
+                err.classList.remove('hidden');
+                document.getElementById('admin-password-input').focus();
+            }
+        };
+
+        window.logoutAdmin = function() {
+            isAdminAuthenticated = false;
+            showToast('ออกจากระบบแอดมินเรียบร้อยแล้ว');
+            switchToPublic();
+        };
+
+        window.switchToBackoffice = function() {
+            const pub = document.getElementById('public-view');
+            const back = document.getElementById('backoffice-view');
+            const btnText = document.getElementById('toggle-view-text');
+            const btn = document.getElementById('toggle-view-btn');
+
+            pub.classList.add('hidden');
+            back.classList.remove('hidden');
+            btnText.textContent = 'กลับหน้าเว็บไซต์';
+            btn.classList.replace('bg-slate-900', 'bg-brand-600');
+            currentView = 'backoffice';
+            renderAdminDashboard();
+            window.scrollTo(0, 0);
+        };
+
+        window.switchToPublic = function() {
+            const pub = document.getElementById('public-view');
+            const back = document.getElementById('backoffice-view');
+            const btnText = document.getElementById('toggle-view-text');
+            const btn = document.getElementById('toggle-view-btn');
+
+            back.classList.add('hidden');
+            pub.classList.remove('hidden');
+            btnText.textContent = isAdminAuthenticated ? 'หลังบ้าน (Admin)' : 'เข้าสู่ระบบแอดมิน';
+            btn.classList.replace('bg-brand-600', 'bg-slate-900');
+            currentView = 'public';
+            applyFilters();
+            window.scrollTo(0, 0);
+        };
+
+        window.scrollToSection = function(id) {
+            if (currentView !== 'public') switchToPublic();
+            setTimeout(() => {
+                document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+            }, 100);
+        };
+
+        // --- 6. FILTERING & PUBLIC RENDERING ---
+        window.setFilterListingType = function(type) {
+            filterListingType = type;
+            document.querySelectorAll('.filter-type-btn').forEach(btn => {
+                btn.classList.remove('bg-brand-600', 'text-white');
+                btn.classList.add('bg-slate-100', 'text-slate-600');
+            });
+            const activeId = type === 'all' ? 'tab-type-all' : (type === 'ขาย' ? 'tab-type-sell' : 'tab-type-rent');
+            const activeBtn = document.getElementById(activeId);
+            activeBtn.classList.remove('bg-slate-100', 'text-slate-600');
+            activeBtn.classList.add('bg-brand-600', 'text-white');
+            applyFilters();
+        };
+
+        window.resetFilters = function() {
+            document.getElementById('filter-location').value = '';
+            document.getElementById('filter-category').value = 'all';
+            document.getElementById('filter-budget').value = 'all';
+            setFilterListingType('all');
+        };
+
+        function getFilteredProperties() {
+            const locQuery = document.getElementById('filter-location').value.trim().toLowerCase();
+            const catQuery = document.getElementById('filter-category').value;
+            const budgetQuery = document.getElementById('filter-budget').value;
+
+            return properties.filter(p => {
+                const matchType = filterListingType === 'all' || p.listingType === filterListingType;
+                const matchCat = catQuery === 'all' || p.category === catQuery;
+                const matchLoc = !locQuery || p.location.toLowerCase().includes(locQuery) || p.title.toLowerCase().includes(locQuery);
+                const matchBudget = budgetQuery === 'all' || p.price <= Number(budgetQuery);
+                return matchType && matchCat && matchLoc && matchBudget;
+            });
+        }
+
+        function formatPrice(price, listingType) {
+            const formatted = new Intl.NumberFormat('th-TH').format(price);
+            return listingType === 'เช่า' ? `฿${formatted} / เดือน` : `฿${formatted}`;
+        }
+
+        window.applyFilters = function() {
+            const filtered = getFilteredProperties();
+            document.getElementById('result-count').textContent = filtered.length;
+            renderPropertyCards(filtered);
+            if (!document.getElementById('property-map-container').classList.contains('hidden')) {
+                renderMainMap(filtered);
+            }
+        };
+
+        function renderPropertyCards(list) {
+            const container = document.getElementById('property-grid-container');
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-16 bg-white rounded-2xl border border-slate-200">
+                        <i data-lucide="search-x" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+                        <h3 class="font-bold text-slate-700">ไม่พบทรัพย์ที่ตรงกับเงื่อนไขการค้นหา</h3>
+                        <p class="text-xs text-slate-500 mt-1">ลองปรับเปลี่ยนทำเล หรือล้างตัวกรองเพื่อดูรายการทั้งหมด</p>
+                    </div>`;
+                refreshIcons();
+                return;
+            }
+
+            container.innerHTML = list.map(p => {
+                const isSaved = savedIds.includes(p.id);
+                const statusBadgeColor = p.status.includes('พร้อม') ? 'bg-emerald-500 text-white' : (p.status === 'ติดจอง' ? 'bg-amber-500 text-white' : 'bg-slate-600 text-white');
+                const hasVideo = p.videoUrl && p.videoUrl.trim() !== '';
+                return `
+                <div class="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl border border-slate-200/80 transition duration-300 flex flex-col group">
+                    <div class="relative h-56 overflow-hidden cursor-pointer" onclick="openPropertyModal('${p.id}')">
+                        <img src="${p.images[0]}" alt="${p.title}" onerror="this.src='https://placehold.co/800x500/1e293b/ffffff?text=Atta+Asset'" 
+                             class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        <div class="absolute top-3 left-3 flex gap-1.5">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-brand-600 text-white shadow">${p.listingType}</span>
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-semibold ${statusBadgeColor} shadow">${p.status}</span>
+                        </div>
+                        ${hasVideo ? `
+                        <div class="absolute bottom-3 left-3 bg-rose-600/90 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg flex items-center gap-1 shadow">
+                            <i data-lucide="video" class="w-3 h-3"></i> วิดีโอ
+                        </div>` : ''}
+                        <button onclick="event.stopPropagation(); toggleSaveProperty('${p.id}')" 
+                                class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow transition">
+                            <i data-lucide="heart" class="w-4 h-4 ${isSaved ? 'text-rose-500 fill-rose-500' : 'text-slate-600'}"></i>
+                        </button>
+                        <div class="absolute bottom-3 right-3 bg-slate-900/75 text-white text-[11px] px-2.5 py-1 rounded-lg backdrop-blur-sm">
+                            ${p.category} • ${p.images.length} รูป
+                        </div>
+                    </div>
+
+                    <div class="p-5 flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="text-xl font-bold text-brand-600 mb-1">${formatPrice(p.price, p.listingType)}</div>
+                            <h3 onclick="openPropertyModal('${p.id}')" class="font-bold text-slate-900 text-base line-clamp-2 hover:text-brand-600 cursor-pointer transition">
+                                ${p.title}
+                            </h3>
+                            <p class="text-xs text-slate-500 flex items-center gap-1 mt-2">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i> ${p.location}
+                            </p>
+                        </div>
+
+                        <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+                            <div class="flex items-center gap-3">
+                                ${p.beds > 0 ? `<span class="flex items-center gap-1"><i data-lucide="bed-double" class="w-3.5 h-3.5 text-slate-400"></i> ${p.beds} นอน</span>` : ''}
+                                ${p.baths > 0 ? `<span class="flex items-center gap-1"><i data-lucide="bath" class="w-3.5 h-3.5 text-slate-400"></i> ${p.baths} น้ำ</span>` : ''}
+                                <span class="flex items-center gap-1"><i data-lucide="maximize" class="w-3.5 h-3.5 text-slate-400"></i> ${p.area}</span>
+                            </div>
+                            <button onclick="openPropertyModal('${p.id}')" class="text-brand-600 font-semibold hover:underline">ดูรายละเอียด →</button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+            refreshIcons();
+        }
+
+        // --- 7. INTERACTIVE MAP VIEW ---
+        window.toggleDisplayMode = function(mode) {
+            const gridEl = document.getElementById('property-grid-container');
+            const mapEl = document.getElementById('property-map-container');
+            const gridBtn = document.getElementById('mode-grid-btn');
+            const mapBtn = document.getElementById('mode-map-btn');
+
+            if (mode === 'map') {
+                gridEl.classList.add('hidden');
+                mapEl.classList.remove('hidden');
+                mapBtn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+                mapBtn.classList.remove('text-slate-600');
+                gridBtn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+                gridBtn.classList.add('text-slate-600');
+                renderMainMap(getFilteredProperties());
+            } else {
+                mapEl.classList.add('hidden');
+                gridEl.classList.remove('hidden');
+                gridBtn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+                gridBtn.classList.remove('text-slate-600');
+                mapBtn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+                mapBtn.classList.add('text-slate-600');
+            }
+        };
+
+        function renderMainMap(list) {
+            if (!window.L) return;
+            if (!mainMap) {
+                mainMap = L.map('main-map').setView([13.7563, 100.5518], 11);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap'
+                }).addTo(mainMap);
+            }
+
+            setTimeout(() => { mainMap.invalidateSize(); }, 150);
+
+            mainMap.eachLayer(layer => {
+                if (layer instanceof L.Marker) mainMap.removeLayer(layer);
+            });
+
+            list.forEach(p => {
+                const marker = L.marker([p.lat, p.lng]).addTo(mainMap);
+                marker.bindPopup(`
+                    <div style="min-width:200px; font-family:'Prompt',sans-serif;">
+                        <img src="${p.images[0]}" style="width:100%; height:100px; object-fit:cover; border-radius:8px; margin-bottom:6px;">
+                        <div style="font-weight:700; color:#1d4ed8; font-size:14px;">${formatPrice(p.price, p.listingType)}</div>
+                        <div style="font-weight:600; font-size:12px; margin:2px 0;">${p.title}</div>
+                        <button onclick="openPropertyModal('${p.id}')" style="margin-top:6px; width:100%; background:#1d4ed8; color:white; border:none; padding:5px; border-radius:6px; font-size:12px; cursor:pointer;">ดูรายละเอียดทรัพย์</button>
+                    </div>
+                `);
+            });
+        }
+
+        // --- 8. PROPERTY DETAIL MODAL, VIDEO & MORTGAGE CALCULATOR ---
+        function getEmbedVideoHtml(url) {
+            if (!url) return '';
+            const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+            if (ytMatch && ytMatch[1]) {
+                return `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${ytMatch[1]}" title="Property Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+            }
+            return `<video class="w-full h-full object-contain" controls src="${url}"></video>`;
+        }
+
+        window.openPropertyModal = function(id) {
+            const p = properties.find(item => item.id === id);
+            if (!p) return;
+            activeModalProperty = p;
+            currentLightboxIndex = 0;
+
+            document.getElementById('modal-badge').textContent = `${p.listingType} • ${p.status}`;
+            document.getElementById('modal-code').textContent = p.id;
+            document.getElementById('modal-main-img').src = p.images[0];
+            document.getElementById('modal-img-total').textContent = p.images.length;
+            document.getElementById('modal-title').textContent = p.title;
+            document.getElementById('modal-location').textContent = p.location;
+            document.getElementById('modal-price').textContent = formatPrice(p.price, p.listingType);
+            document.getElementById('modal-category').textContent = p.category;
+            document.getElementById('modal-beds').textContent = p.beds > 0 ? `${p.beds} ห้องนอน` : '-';
+            document.getElementById('modal-baths').textContent = p.baths > 0 ? `${p.baths} ห้องน้ำ` : '-';
+            document.getElementById('modal-area').textContent = p.area;
+            document.getElementById('modal-desc').textContent = p.description;
+            document.getElementById('modal-agent-name').textContent = p.agentName;
+            document.getElementById('modal-gmaps-link').href = `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+
+            const videoSec = document.getElementById('modal-video-section');
+            const videoCont = document.getElementById('modal-video-container');
+            if (p.videoUrl && p.videoUrl.trim() !== '') {
+                videoCont.innerHTML = getEmbedVideoHtml(p.videoUrl.trim());
+                videoSec.classList.remove('hidden');
+            } else {
+                videoCont.innerHTML = '';
+                videoSec.classList.add('hidden');
+            }
+
+            const thumbs = document.getElementById('modal-thumbnails');
+            thumbs.innerHTML = p.images.map((img, idx) => `
+                <img src="${img}" onclick="selectModalImage(${idx})" 
+                     class="w-20 h-14 object-cover rounded-lg cursor-pointer border-2 ${idx === 0 ? 'border-brand-600' : 'border-transparent'} hover:border-brand-500 transition shrink-0">
+            `).join('');
+
+            const calcPrice = p.listingType === 'เช่า' ? p.price * 200 : p.price;
+            document.getElementById('calc-price').value = calcPrice;
+            calculateMortgage();
+
+            document.getElementById('property-modal').classList.remove('hidden');
+            refreshIcons();
+        };
+
+        window.selectModalImage = function(idx) {
+            if (!activeModalProperty) return;
+            currentLightboxIndex = idx;
+            document.getElementById('modal-main-img').src = activeModalProperty.images[idx];
+        };
+
+        window.closePropertyModal = function() {
+            document.getElementById('modal-video-container').innerHTML = '';
+            document.getElementById('property-modal').classList.add('hidden');
+        };
+
+        window.openFullscreenGallery = function() {
+            if (!activeModalProperty) return;
+            updateLightboxDisplay();
+            document.getElementById('fullscreen-lightbox').classList.remove('hidden');
+            refreshIcons();
+        };
+
+        function updateLightboxDisplay() {
+            const imgs = activeModalProperty.images;
+            document.getElementById('lightbox-img').src = imgs[currentLightboxIndex];
+            document.getElementById('lightbox-counter').textContent = `${currentLightboxIndex + 1} / ${imgs.length}`;
+        }
+
+        window.prevLightboxImage = function() {
+            if (!activeModalProperty) return;
+            const len = activeModalProperty.images.length;
+            currentLightboxIndex = (currentLightboxIndex - 1 + len) % len;
+            updateLightboxDisplay();
+        };
+
+        window.nextLightboxImage = function() {
+            if (!activeModalProperty) return;
+            const len = activeModalProperty.images.length;
+            currentLightboxIndex = (currentLightboxIndex + 1) % len;
+            updateLightboxDisplay();
+        };
+
+        window.closeFullscreenGallery = function() {
+            document.getElementById('fullscreen-lightbox').classList.add('hidden');
+        };
+
+        window.calculateMortgage = function() {
+            const price = parseFloat(document.getElementById('calc-price').value) || 0;
+            const downPercent = parseFloat(document.getElementById('calc-down').value) || 0;
+            const years = parseFloat(document.getElementById('calc-years').value) || 30;
+            const annualRate = parseFloat(document.getElementById('calc-rate').value) || 3.5;
+
+            const loanAmount = price * (1 - downPercent / 100);
+            const monthlyRate = (annualRate / 100) / 12;
+            const totalPayments = years * 12;
+
+            let monthlyPayment = 0;
+            if (monthlyRate === 0) {
+                monthlyPayment = loanAmount / totalPayments;
+            } else {
+                monthlyPayment = (loanAmount * monthlyRate * Math.pow(1 + monthlyRate, totalPayments)) / (Math.pow(1 + monthlyRate, totalPayments) - 1);
+            }
+
+            const formatted = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 }).format(Math.max(0, monthlyPayment));
+            document.getElementById('calc-result').textContent = `฿${formatted} / เดือน`;
+        };
+
+        window.handleViewingSubmit = async function(e) {
+            e.preventDefault();
+            if (!activeModalProperty) return;
+            const newLead = {
+                id: 'LD-' + Date.now().toString().slice(-5),
+                name: document.getElementById('lead-name').value,
+                phone: document.getElementById('lead-phone').value,
+                propertyTitle: activeModalProperty.title,
+                date: document.getElementById('lead-date').value,
+                note: document.getElementById('lead-note').value || 'นัดเข้าชมทรัพย์',
+                status: 'รอติดต่อกลับ',
+                createdAt: Date.now()
+            };
+            leads.unshift(newLead);
+            await saveLeadToCloud(newLead);
+            e.target.reset();
+            closePropertyModal();
+            showToast(`ส่งนัดหมายสำเร็จ! ${activeModalProperty.agentName} จะติดต่อกลับโดยเร็วที่สุด`);
+        };
+
+        // --- 9. FAVORITES & OWNER LISTING ---
+        function updateFavBadge() {
+            document.getElementById('fav-count-badge').textContent = savedIds.length;
+        }
+
+        window.toggleSaveProperty = async function(id) {
+            if (savedIds.includes(id)) {
+                savedIds = savedIds.filter(item => item !== id);
+                showToast('นำออกจากรายการที่บันทึกแล้ว');
+            } else {
+                savedIds.push(id);
+                showToast('บันทึกทรัพย์ไว้ในรายการโปรดถาวรเรียบร้อย!');
+            }
+            updateFavBadge();
+            applyFilters();
+            await saveFavoritesToCloud(savedIds);
+        };
+
+        window.openFavoritesModal = function() {
+            const container = document.getElementById('favorites-list-container');
+            const favProps = properties.filter(p => savedIds.includes(p.id));
+
+            if (favProps.length === 0) {
+                container.innerHTML = `<p class="text-center text-slate-500 py-8 text-sm">ยังไม่มีรายการทรัพย์ที่บันทึกไว้ กดไอคอนหัวใจบนการ์ดทรัพย์เพื่อบันทึก</p>`;
+            } else {
+                container.innerHTML = favProps.map(p => `
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50">
+                        <div class="flex items-center gap-3 cursor-pointer" onclick="closeFavoritesModal(); openPropertyModal('${p.id}')">
+                            <img src="${p.images[0]}" class="w-16 h-16 rounded-lg object-cover">
+                            <div>
+                                <div class="text-sm font-bold text-slate-900 line-clamp-1">${p.title}</div>
+                                <div class="text-xs text-brand-600 font-semibold">${formatPrice(p.price, p.listingType)}</div>
+                                <div class="text-[11px] text-slate-400">${p.location}</div>
+                            </div>
+                        </div>
+                        <button onclick="toggleSaveProperty('${p.id}'); openFavoritesModal();" class="p-2 text-rose-500 hover:bg-rose-50 rounded-lg" title="ลบออก">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+            document.getElementById('favorites-modal').classList.remove('hidden');
+            refreshIcons();
+        };
+
+        window.closeFavoritesModal = function() {
+            document.getElementById('favorites-modal').classList.add('hidden');
+        };
+
+        window.handleOwnerSubmit = async function(e) {
+            e.preventDefault();
+            const type = document.getElementById('owner-type').value;
+            const newProp = {
+                id: 'BP-' + Date.now().toString().slice(-5),
+                title: document.getElementById('owner-title').value,
+                listingType: type,
+                category: document.getElementById('owner-category').value,
+                price: Number(document.getElementById('owner-price').value),
+                location: 'กรุงเทพฯ และปริมณฑล',
+                beds: 3,
+                baths: 2,
+                area: document.getElementById('owner-area').value || '150 ตร.ม.',
+                lat: 13.7563 + (Math.random() - 0.5) * 0.08,
+                lng: 100.5518 + (Math.random() - 0.5) * 0.08,
+                status: type === 'ขาย' ? 'พร้อมขาย' : 'พร้อมเช่า',
+                ownerName: document.getElementById('owner-name').value + ' (' + document.getElementById('owner-phone').value + ')',
+                agentName: 'คุณเจนนี่ (Senior Agent)',
+                contractExpiry: '2027-06-30',
+                createdAt: Date.now(),
+                images: ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80'],
+                videoUrl: '',
+                description: document.getElementById('owner-desc').value || 'เจ้าของฝากขาย/เช่าโดยตรง นัดชมทรัพย์ได้ทุกวัน'
+            };
+
+            properties.unshift(newProp);
+            await savePropertyToCloud(newProp);
+            e.target.reset();
+            applyFilters();
+            showToast('บันทึกและเผยแพร่ประกาศฝากขาย/เช่าถาวรสำเร็จ!');
+        };
+
+        // --- 10. BACK-OFFICE DASHBOARD ---
+        window.switchAdminTab = function(tab) {
+            ['properties', 'add', 'leads', 'contracts'].forEach(t => {
+                document.getElementById('admin-panel-' + t).classList.add('hidden');
+                const btn = document.getElementById('tab-' + t);
+                btn.classList.remove('bg-slate-900', 'text-white');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+            });
+
+            document.getElementById('admin-panel-' + tab).classList.remove('hidden');
+            const activeBtn = document.getElementById('tab-' + tab);
+            activeBtn.classList.add('bg-slate-900', 'text-white');
+            activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+
+            if (tab === 'add') {
+                setTimeout(initAdminPickerMap, 150);
+            }
+        };
+
+        function renderAdminDashboard() {
+            document.getElementById('stat-total').textContent = properties.length;
+            document.getElementById('stat-available').textContent = properties.filter(p => p.status.includes('พร้อม')).length;
+            document.getElementById('stat-leads').textContent = leads.length;
+
+            const now = new Date('2026-12-15');
+            const expiring = properties.filter(p => {
+                const exp = new Date(p.contractExpiry);
+                const diffDays = (exp - now) / (1000 * 60 * 60 * 24);
+                return diffDays <= 60;
+            });
+            document.getElementById('stat-expiring').textContent = expiring.length;
+
+            const tbody = document.getElementById('admin-properties-tbody');
+            tbody.innerHTML = properties.map(p => {
+                const hasVideo = p.videoUrl && p.videoUrl.trim() !== '';
+                return `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-3.5 px-4">
+                        <div class="flex items-center gap-3">
+                            <img src="${p.images[0]}" class="w-12 h-12 rounded-lg object-cover shrink-0">
+                            <div>
+                                <div class="font-semibold text-slate-900 line-clamp-1">${p.title}</div>
+                                <div class="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                                    <span>${p.id} • ${p.category} • ${p.location}</span>
+                                    <span class="px-1.5 py-0.5 bg-slate-100 rounded text-[10px] font-medium">${p.images.length} รูป</span>
+                                    ${hasVideo ? `<span class="px-1.5 py-0.5 bg-rose-50 text-rose-600 rounded text-[10px] font-semibold">มีวิดีโอ</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4 font-bold text-slate-800 whitespace-nowrap">${formatPrice(p.price, p.listingType)}</td>
+                    <td class="py-3.5 px-4 text-xs">
+                        <div class="font-medium text-slate-800">${p.ownerName}</div>
+                        <div class="text-slate-400">ดูแลโดย: ${p.agentName}</div>
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <select onchange="updatePropertyStatus('${p.id}', this.value)" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+                            <option value="พร้อมขาย" ${p.status === 'พร้อมขาย' ? 'selected' : ''}>พร้อมขาย</option>
+                            <option value="พร้อมเช่า" ${p.status === 'พร้อมเช่า' ? 'selected' : ''}>พร้อมเช่า</option>
+                            <option value="ติดจอง" ${p.status === 'ติดจอง' ? 'selected' : ''}>ติดจอง</option>
+                            <option value="ปิดการขาย" ${p.status === 'ปิดการขาย' ? 'selected' : ''}>ปิดการขาย</option>
+                        </select>
+                    </td>
+                    <td class="py-3.5 px-4 text-right">
+                        <div class="flex items-center justify-end gap-1">
+                            <button onclick="openEditModal('${p.id}')" class="p-2 text-brand-600 hover:bg-brand-50 rounded-lg transition" title="แก้ไขข้อมูล / รูปภาพ / วิดีโอ">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteProperty('${p.id}')" class="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition" title="ลบประกาศ">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            const leadsBody = document.getElementById('admin-leads-tbody');
+            leadsBody.innerHTML = leads.map(l => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3.5 px-4 font-semibold text-slate-900">${l.name}</td>
+                    <td class="py-3.5 px-4 text-brand-600 font-medium">${l.phone}</td>
+                    <td class="py-3.5 px-4 text-xs font-medium text-slate-700">${l.propertyTitle}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-500">วันที่: ${l.date}<br>${l.note}</td>
+                    <td class="py-3.5 px-4">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${l.status === 'นัดดูแล้ว' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${l.status}</span>
+                    </td>
+                </tr>
+            `).join('');
+
+            const contractList = document.getElementById('admin-contracts-list');
+            contractList.innerHTML = expiring.length === 0
+                ? `<p class="text-sm text-slate-500">ไม่มีสัญญาที่ใกล้หมดอายุในขณะนี้</p>`
+                : expiring.map(p => `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-amber-200 bg-amber-50/50">
+                        <div>
+                            <div class="font-bold text-slate-900 text-sm">${p.title} (${p.id})</div>
+                            <div class="text-xs text-slate-600 mt-0.5">เจ้าของ: ${p.ownerName} • เอเจนต์: ${p.agentName}</div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs font-bold text-amber-700 bg-amber-100 px-3 py-1 rounded-lg">หมดอายุ: ${p.contractExpiry}</span>
+                            <button onclick="renewContract('${p.id}')" class="text-xs font-semibold bg-slate-900 text-white px-3 py-1.5 rounded-lg hover:bg-slate-800">ต่อสัญญา +6 เดือน</button>
+                        </div>
+                    </div>
+                `).join('');
+
+            refreshIcons();
+        }
+
+        window.updatePropertyStatus = async function(id, newStatus) {
+            const prop = properties.find(p => p.id === id);
+            if (prop) {
+                prop.status = newStatus;
+                renderAdminDashboard();
+                await updatePropertyInCloud(id, { status: newStatus });
+                showToast(`บันทึกสถานะ ${id} เป็น "${newStatus}" ถาวรเรียบร้อย`);
+            }
+        };
+
+        window.deleteProperty = async function(id) {
+            properties = properties.filter(p => p.id !== id);
+            renderAdminDashboard();
+            await deletePropertyFromCloud(id);
+            showToast(`ลบประกาศ ${id} ออกจากฐานข้อมูลถาวรแล้ว`);
+        };
+
+        window.renewContract = async function(id) {
+            const prop = properties.find(p => p.id === id);
+            if (prop) {
+                prop.contractExpiry = '2027-07-15';
+                renderAdminDashboard();
+                await updatePropertyInCloud(id, { contractExpiry: '2027-07-15' });
+                showToast(`ต่ออายุสัญญาฝากขาย ${id} ออกไปอีก 6 เดือนเรียบร้อย!`);
+            }
+        };
+
+        // --- 11. EDIT PROPERTY MODAL & MEDIA MANAGEMENT ---
+        window.openEditModal = function(id) {
+            const prop = properties.find(p => p.id === id);
+            if (!prop) return;
+
+            document.getElementById('edit-id').value = prop.id;
+            document.getElementById('edit-prop-id-label').textContent = prop.id;
+            document.getElementById('edit-title').value = prop.title;
+            document.getElementById('edit-listingType').value = prop.listingType;
+            document.getElementById('edit-category').value = prop.category;
+            document.getElementById('edit-price').value = prop.price;
+            document.getElementById('edit-location').value = prop.location;
+            document.getElementById('edit-beds').value = prop.beds;
+            document.getElementById('edit-baths').value = prop.baths;
+            document.getElementById('edit-area').value = prop.area;
+            document.getElementById('edit-owner').value = prop.ownerName;
+            document.getElementById('edit-agent').value = prop.agentName;
+            document.getElementById('edit-video').value = prop.videoUrl || '';
+            document.getElementById('edit-desc').value = prop.description;
+
+            editImagesArray = [...prop.images];
+            renderEditImagesList();
+
+            document.getElementById('edit-property-modal').classList.remove('hidden');
+            refreshIcons();
+        };
+
+        window.closeEditModal = function() {
+            document.getElementById('edit-property-modal').classList.add('hidden');
+        };
+
+        function renderEditImagesList() {
+            const container = document.getElementById('edit-images-list');
+            document.getElementById('edit-img-count').textContent = editImagesArray.length;
+
+            container.innerHTML = editImagesArray.map((img, idx) => `
+                <div class="relative group rounded-xl overflow-hidden border border-slate-200 bg-white aspect-video">
+                    <img src="${img}" class="w-full h-full object-cover">
+                    ${idx === 0 ? '<span class="absolute top-1 left-1 bg-brand-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">ภาพปก</span>' : ''}
+                    <button type="button" onclick="removeImageFromEditList(${idx})" 
+                            class="absolute top-1 right-1 bg-rose-600 text-white p-1 rounded-lg opacity-90 hover:opacity-100 transition" title="ลบรูปนี้">
+                        <i data-lucide="x" class="w-3 h-3"></i>
+                    </button>
+                </div>
+            `).join('');
+            refreshIcons();
+        }
+
+        window.addImageUrlToEditList = function() {
+            const input = document.getElementById('edit-add-img-url');
+            const url = input.value.trim();
+            if (!url) return;
+            editImagesArray.push(url);
+            input.value = '';
+            renderEditImagesList();
+            showToast('เพิ่มรูปภาพใหม่เรียบร้อย');
+        };
+
+        window.removeImageFromEditList = function(idx) {
+            if (editImagesArray.length <= 1) {
+                showToast('ต้องมีรูปภาพอย่างน้อย 1 รูปในประกาศครับ', 'error');
+                return;
+            }
+            editImagesArray.splice(idx, 1);
+            renderEditImagesList();
+        };
+
+        function compressImageDataUrl(dataUrl, callback) {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                const maxWidth = 900;
+                const scale = Math.min(1, maxWidth / img.width);
+                canvas.width = img.width * scale;
+                canvas.height = img.height * scale;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                callback(canvas.toDataURL('image/jpeg', 0.75));
+            };
+            img.src = dataUrl;
+        }
+
+        window.handleEditFileUpload = function(event) {
+            const files = Array.from(event.target.files);
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    compressImageDataUrl(e.target.result, (compressed) => {
+                        editImagesArray.push(compressed);
+                        renderEditImagesList();
+                    });
+                };
+                reader.readAsDataURL(file);
+            });
+            event.target.value = '';
+            showToast(`อัปโหลดรูปภาพเพิ่ม ${files.length} รูปสำเร็จ`);
+        };
+
+        window.handleEditPropertySubmit = async function(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-id').value;
+            const prop = properties.find(p => p.id === id);
+            if (!prop) return;
+
+            prop.title = document.getElementById('edit-title').value;
+            prop.listingType = document.getElementById('edit-listingType').value;
+            prop.category = document.getElementById('edit-category').value;
+            prop.price = Number(document.getElementById('edit-price').value);
+            prop.location = document.getElementById('edit-location').value;
+            prop.beds = Number(document.getElementById('edit-beds').value);
+            prop.baths = Number(document.getElementById('edit-baths').value);
+            prop.area = document.getElementById('edit-area').value;
+            prop.ownerName = document.getElementById('edit-owner').value;
+            prop.agentName = document.getElementById('edit-agent').value;
+            prop.videoUrl = document.getElementById('edit-video').value.trim();
+            prop.description = document.getElementById('edit-desc').value;
+            prop.images = [...editImagesArray];
+
+            closeEditModal();
+            renderAdminDashboard();
+            await savePropertyToCloud(prop);
+            showToast(`บันทึกการแก้ไขข้อมูล ${id} ลงฐานข้อมูลถาวรแล้ว!`);
+        };
+
+        // --- 12. ADD NEW PROPERTY + FILE PREVIEW + ADMIN PIN MAP ---
+        let uploadedNewImagesBase64 = [];
+
+        window.previewUploadedFiles = function(event, previewContainerId) {
+            const files = Array.from(event.target.files);
+            const container = document.getElementById(previewContainerId);
+            uploadedNewImagesBase64 = [];
+            container.innerHTML = '';
+
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    compressImageDataUrl(e.target.result, (compressed) => {
+                        uploadedNewImagesBase64.push(compressed);
+                        const img = document.createElement('img');
+                        img.src = compressed;
+                        img.className = 'w-14 h-14 object-cover rounded-lg border border-slate-300';
+                        container.appendChild(img);
+                    });
+                };
+                reader.readAsDataURL(file);
+            });
+        };
+
+        function initAdminPickerMap() {
+            if (!window.L) return;
+            if (!adminPickerMap) {
+                adminPickerMap = L.map('admin-picker-map').setView([13.7563, 100.5018], 12);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap'
+                }).addTo(adminPickerMap);
+
+                adminPickerMarker = L.marker([13.7563, 100.5018], { draggable: true }).addTo(adminPickerMap);
+
+                adminPickerMap.on('click', function(e) {
+                    const { lat, lng } = e.latlng;
+                    adminPickerMarker.setLatLng([lat, lng]);
+                    document.getElementById('new-lat').value = lat.toFixed(5);
+                    document.getElementById('new-lng').value = lng.toFixed(5);
+                });
+            }
+            setTimeout(() => adminPickerMap.invalidateSize(), 150);
+        }
+
+        window.handleAdminAddProperty = async function(e) {
+            e.preventDefault();
+            if (!isAdminAuthenticated) {
+                showToast('กรุณาเข้าสู่ระบบแอดมินก่อนดำเนินการ', 'error');
+                return;
+            }
+
+            const rawUrls = document.getElementById('new-images').value
+                .split(/[\n,]+/)
+                .map(u => u.trim())
+                .filter(u => u.length > 0);
+
+            const combinedImages = [...rawUrls, ...uploadedNewImagesBase64];
+            if (combinedImages.length === 0) {
+                combinedImages.push('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80');
+            }
+
+            const lType = document.getElementById('new-listingType').value;
+            const newProp = {
+                id: 'BP-' + Date.now().toString().slice(-5),
+                title: document.getElementById('new-title').value,
+                listingType: lType,
+                category: document.getElementById('new-category').value,
+                price: Number(document.getElementById('new-price').value),
+                location: document.getElementById('new-location').value,
+                beds: Number(document.getElementById('new-beds').value),
+                baths: Number(document.getElementById('new-baths').value),
+                area: document.getElementById('new-area').value,
+                lat: parseFloat(document.getElementById('new-lat').value),
+                lng: parseFloat(document.getElementById('new-lng').value),
+                status: lType === 'ขาย' ? 'พร้อมขาย' : 'พร้อมเช่า',
+                ownerName: document.getElementById('new-owner').value,
+                agentName: document.getElementById('new-agent').value,
+                contractExpiry: '2027-06-15',
+                createdAt: Date.now(),
+                images: combinedImages,
+                videoUrl: document.getElementById('new-video').value.trim(),
+                description: document.getElementById('new-desc').value || 'ทรัพย์ทำเลดี พร้อมเข้าอยู่ ติดต่อเอเจนต์เพื่อนัดเข้าชมได้ทันที'
+            };
+
+            properties.unshift(newProp);
+            await savePropertyToCloud(newProp);
+            uploadedNewImagesBase64 = [];
+            document.getElementById('new-files-preview').innerHTML = '';
+            e.target.reset();
+            switchAdminTab('properties');
+            renderAdminDashboard();
+            showToast(`บันทึกประกาศ "${newProp.id}" ลงฐานข้อมูลถาวรเรียบร้อย!`);
+        };
+
+        // --- 13. TOAST HELPER ---
+        window.showToast = function(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-600' : 'bg-slate-900';
+            toast.className = `${bg} text-white text-xs sm:text-sm px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto border border-white/10`;
+            toast.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle'}" class="w-4 h-4 text-emerald-400 shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            refreshIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        };
+
+        // --- INITIALIZE IMMEDIATELY ---
+        updateFavBadge();
+        applyFilters();
+        refreshIcons();
+        initCloudDatabase();
+    </script>
+</body>
+</html>
